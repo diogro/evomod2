@@ -199,6 +199,9 @@ to get them locally.
   for each kind of gene). A mutation replaces an allele's effect $e$ by
   $\rho\, e + \delta$, with $\rho$ = `persistence` and $\delta$ a fresh draw; `persistence = 1` (default) is a random walk,
   `0` the house of cards model (`hoc_mutation()`), for every architecture.
+  `pleiotropic_mutation()` mutates the size and the direction of an allele's
+  effect vector separately, at their own rates (Draghi & Wagner 2008), so the
+  pattern of pleiotropy can change more slowly than the size of the effects.
 * **Recombination**: loci are unlinked by default. `genetic_map(chromosomes,
   length)` places loci evenly along chromosomes (Haldane map function), and
   `linkage(rates)` sets the recombination fraction between each pair of

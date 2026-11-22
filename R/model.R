@@ -87,6 +87,60 @@ binary_b_mutation <- function(rate, sd, rate_b, b_mutation = c("flip", "random")
             class = "evomod_mutation")
 }
 
+#' Pleiotropic vector mutation
+#'
+#' A mutation model for [additive()] (and [multilinear()]) architectures in
+#' which the size and the direction of an allele's effect vector mutate
+#' separately, so the pattern of pleiotropy of an allele can change more
+#' slowly than the size of its effect (Draghi & Wagner 2008). Write an
+#' allele's effect as \eqn{e = r u}{e = r u}, with \eqn{u}{u} a unit vector.
+#'
+#' * A **size mutation** (probability `rate_size` per allele per generation)
+#'   adds \eqn{\mathrm{Normal}(0, s_r^2)}{Normal(0, sd_size^2)} to \eqn{r}{r},
+#'   keeping the direction (if \eqn{r}{r} changes sign, the vector reverses).
+#' * A **direction mutation** (probability `rate_direction`) replaces
+#'   \eqn{u}{u} by \eqn{(u + \delta) / \lVert u + \delta \rVert}{normalise(u + delta)},
+#'   with \eqn{\delta \sim \mathrm{Normal}(0, s_u^2 I)}{delta ~ Normal(0, sd_direction^2 I)},
+#'   keeping the size. For small `sd_direction` the root mean square angle
+#'   turned is about `sd_direction * sqrt(traits - 1)` radians.
+#'
+#' An allele with no effect (\eqn{e = 0}{e = 0}, the reference allele when
+#' `init_sd = 0`) has no direction: a size mutation gives it a direction drawn
+#' uniformly on the sphere, and a direction mutation leaves it unchanged. Start
+#' populations with `init_sd > 0` to give every allele a direction (uniform on
+#' the sphere, since the initial effects are isotropic normal draws).
+#'
+#' Setting `rate_direction = 0` keeps every allele's direction for ever (up to
+#' sign), so selection can only sort existing directions; large
+#' `sd_direction` makes every direction mutation a fresh, uniform direction.
+#'
+#' @param rate_size,rate_direction mutation probabilities per allele per
+#'   generation for the size and the direction of the effect.
+#' @param sd_size standard deviation of size mutations.
+#' @param sd_direction standard deviation of the perturbation of the unit
+#'   direction, per trait.
+#' @return An `evomod_mutation` object.
+#' @references Draghi, J. & Wagner, G. P. (2008). Evolution of evolvability in a
+#'   developmental model. *Evolution* 62, 301-315.
+#' @examples
+#' # direction changes ten times more slowly than size
+#' m <- evomod_model(additive(loci = 50, traits = 4),
+#'                   pleiotropic_mutation(rate_size = 1e-4, sd_size = sqrt(0.1),
+#'                                        rate_direction = 1e-5, sd_direction = sqrt(0.1)),
+#'                   init_sd = 0.1, env_sd = 1)
+#' @export
+pleiotropic_mutation <- function(rate_size, sd_size, rate_direction, sd_direction) {
+  for (r in list(rate_size, rate_direction))
+    if (!is.numeric(r) || length(r) != 1 || is.na(r) || r < 0 || r > 1)
+      stop("`rate_size` and `rate_direction` must be probabilities", call. = FALSE)
+  for (s in list(sd_size, sd_direction))
+    if (!is.numeric(s) || length(s) != 1 || is.na(s) || s < 0)
+      stop("`sd_size` and `sd_direction` must be non-negative numbers", call. = FALSE)
+  structure(list(type = "pleiotropic_vector", rate_size = rate_size, sd_size = sd_size,
+                 rate_direction = rate_direction, sd_direction = sd_direction),
+            class = "evomod_mutation")
+}
+
 #' Life cycles
 #'
 #' * `wright_fisher()` (the default): discrete generations. Every generation,
@@ -173,10 +227,12 @@ evomod_model <- function(architecture, mutation, env_sd = 0, init_sd = 0,
   if (!inherits(mutation, "evomod_mutation"))
     stop("`mutation` must be created with mutation()", call. = FALSE)
   p <- architecture$traits
-  if (mutation$type != architecture$mutation_type)
+  mutation_family <- if (mutation$type == "pleiotropic_vector") "gaussian" else mutation$type
+  if (mutation_family != architecture$mutation_type)
     stop("the ", architecture$type, " architecture needs ",
          switch(architecture$mutation_type, binary_b = "binary_b_mutation()",
-                contribution = "contribution_mutation()", "mutation()"),
+                contribution = "contribution_mutation()",
+                "mutation() or pleiotropic_mutation()"),
          call. = FALSE)
   if (mutation$type == "contribution") mutation$weight_loci <- architecture$genes
   if (mutation$type == "gaussian") {
@@ -201,10 +257,16 @@ evomod_model <- function(architecture, mutation, env_sd = 0, init_sd = 0,
 print.evomod_model <- function(x, ...) {
   cat("<evomod model>\n")
   cat("  architecture:", x$architecture$type, "-", x$loci, "loci,", x$traits, "traits\n")
-  pers <- if (is.null(x$mutation$persistence)) 1 else x$mutation$persistence
-  cat("  mutation:     rate", x$mutation$rate, "per allele,",
-      if (pers == 1) "random walk" else if (pers == 0) "house of cards" else
-        paste("persistence", pers), "\n")
+  mu <- x$mutation
+  if (mu$type == "pleiotropic_vector") {
+    cat("  mutation:     pleiotropic vector, size rate", mu$rate_size, "(sd", mu$sd_size,
+        "), direction rate", mu$rate_direction, "(sd", mu$sd_direction, ") per allele\n")
+  } else {
+    pers <- if (is.null(mu$persistence)) 1 else mu$persistence
+    cat("  mutation:     rate", mu$rate, "per allele,",
+        if (pers == 1) "random walk" else if (pers == 0) "house of cards" else
+          paste("persistence", pers), "\n")
+  }
   r <- x$recombination
   cat("  recombination:", if (r$type == "free") "free" else
       if (r$map_type == "genetic_map") paste(r$chromosomes, "chromosome(s) of", r$length, "Morgans")

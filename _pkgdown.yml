@@ -46,6 +46,7 @@ reference:
   - random_epsilon
   - pairwise_epsilon
   - mutation
+  - pleiotropic_mutation
   - recombination
   - life_cycles
 - title: Selection regimes and simulation

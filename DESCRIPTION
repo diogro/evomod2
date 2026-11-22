@@ -1,6 +1,6 @@
 Package: evomod2
 Title: Individual-Based Simulations of the Evolution of Genetic Architecture
-Version: 0.1.0
+Version: 0.2.0
 Authors@R:
     person("Diogo", "Melo", role = c("aut", "cre"), email = "diogro@gmail.com")
 Description: Individual-based simulations of multivariate quantitative traits

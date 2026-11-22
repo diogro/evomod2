@@ -137,6 +137,31 @@ private:
   double persistence_;
 };
 
+// Pleiotropic vector mutation: an allele's effect e = r u has a size r and a
+// direction u (unit vector), which mutate separately. A size mutation (rate
+// rate_size per allele) adds Normal(0, sd_size) to r, keeping u (r can change
+// sign, which reverses the vector). A direction mutation (rate rate_direction)
+// replaces u by normalise(u + Normal(0, sd_direction^2 I)), keeping |r|, so a
+// small sd_direction gives a small change in the pattern of pleiotropy. An
+// allele with no effect (e = 0) has no direction: a size mutation gives it a
+// direction drawn uniformly on the sphere, and a direction mutation leaves it
+// unchanged.
+class PleiotropicVectorMutation : public Mutation {
+public:
+  PleiotropicVectorMutation(double rate_size, double sd_size, double rate_direction,
+                            double sd_direction)
+    : rate_s_(rate_size), sd_s_(sd_size), rate_d_(rate_direction), sd_d_(sd_direction) {}
+  void mutate(arma::mat& alleles) const override;
+  void mutate_one(arma::mat& alleles) const override;
+  double expected_mutations(const arma::mat& alleles) const override {
+    return (rate_s_ + rate_d_) * alleles.n_cols;
+  }
+private:
+  double rate_s_, sd_s_, rate_d_, sd_d_;
+  void size_event(arma::mat& alleles, arma::uword a) const;
+  void direction_event(arma::mat& alleles, arma::uword a) const;
+};
+
 // Mutation for BinaryB genomes. Each allele's y mutates with probability
 // rate_y, adding Normal(0, sd_y); each entry of B mutates with probability
 // rate_b. A mutated entry flips; with random_state it gets a random value

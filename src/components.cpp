@@ -188,6 +188,44 @@ void GaussianMutation::mutate_one(arma::mat& alleles) const {
   else alleles.col(a) = persistence_ * alleles.col(a) + chol_lower_ * rnorm_vec(alleles.n_rows);
 }
 
+static arma::uword random_allele(arma::uword n_alleles) {
+  return std::min(static_cast<arma::uword>(R::unif_rand() * n_alleles), n_alleles - 1);
+}
+
+void PleiotropicVectorMutation::size_event(arma::mat& alleles, arma::uword a) const {
+  double r = arma::norm(alleles.col(a));
+  arma::vec u;
+  if (r > 0) u = alleles.col(a) / r;
+  else {
+    u = rnorm_vec(alleles.n_rows);
+    u /= arma::norm(u);
+  }
+  alleles.col(a) = u * (r + sd_s_ * R::norm_rand());
+}
+
+void PleiotropicVectorMutation::direction_event(arma::mat& alleles, arma::uword a) const {
+  double r = arma::norm(alleles.col(a));
+  if (r == 0) return;
+  arma::vec v = alleles.col(a) / r + sd_d_ * rnorm_vec(alleles.n_rows);
+  double nv = arma::norm(v);
+  if (nv == 0) return;
+  alleles.col(a) = v * (r / nv);
+}
+
+void PleiotropicVectorMutation::mutate(arma::mat& alleles) const {
+  arma::uword n_alleles = alleles.n_cols;
+  int n_size = static_cast<int>(R::rbinom(static_cast<double>(n_alleles), rate_s_));
+  for (int i = 0; i < n_size; ++i) size_event(alleles, random_allele(n_alleles));
+  int n_dir = static_cast<int>(R::rbinom(static_cast<double>(n_alleles), rate_d_));
+  for (int i = 0; i < n_dir; ++i) direction_event(alleles, random_allele(n_alleles));
+}
+
+void PleiotropicVectorMutation::mutate_one(arma::mat& alleles) const {
+  arma::uword a = random_allele(alleles.n_cols);
+  if (R::unif_rand() * (rate_s_ + rate_d_) < rate_s_) size_event(alleles, a);
+  else direction_event(alleles, a);
+}
+
 void BinaryBMutation::mutate_one(arma::mat& alleles) const {
   arma::uword n_alleles = alleles.n_cols, p = alleles.n_rows - 1;
   double y_events = rate_y_ * n_alleles, b_events = rate_b_ * n_alleles * p;
@@ -313,6 +351,10 @@ std::unique_ptr<Mutation> make_mutation(const Rcpp::List& spec) {
   if (type == "gaussian")
     return std::unique_ptr<Mutation>(new GaussianMutation(
       Rcpp::as<double>(spec["rate"]), Rcpp::as<arma::mat>(spec["cov"]), persistence));
+  if (type == "pleiotropic_vector")
+    return std::unique_ptr<Mutation>(new PleiotropicVectorMutation(
+      Rcpp::as<double>(spec["rate_size"]), Rcpp::as<double>(spec["sd_size"]),
+      Rcpp::as<double>(spec["rate_direction"]), Rcpp::as<double>(spec["sd_direction"])));
   if (type == "binary_b")
     return std::unique_ptr<Mutation>(new BinaryBMutation(
       Rcpp::as<double>(spec["rate"]), Rcpp::as<double>(spec["sd"]),
