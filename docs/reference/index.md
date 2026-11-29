@@ -20,6 +20,8 @@ Genetic architectures, mutation, recombination and life cycles.
   [`contribution_mutation()`](https://diogro.github.io/evomod2/reference/mutation.md)
   [`binary_b_mutation()`](https://diogro.github.io/evomod2/reference/mutation.md)
   : Mutation models
+- [`pleiotropic_mutation()`](https://diogro.github.io/evomod2/reference/pleiotropic_mutation.md)
+  : Pleiotropic vector mutation
 - [`free_recombination()`](https://diogro.github.io/evomod2/reference/recombination.md)
   [`genetic_map()`](https://diogro.github.io/evomod2/reference/recombination.md)
   [`linkage()`](https://diogro.github.io/evomod2/reference/recombination.md)

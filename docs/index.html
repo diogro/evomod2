@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="articles/evomod2.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -50,7 +51,7 @@
     <li><a class="dropdown-item" href="articles/fluctuating-environments.html">Fluctuating environments across genetic architectures</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -206,7 +207,7 @@
 <li>
 <strong>Life cycle</strong>: discrete generations (<code><a href="reference/life_cycles.html">wright_fisher()</a></code>, the default) or overlapping generations (<code><a href="reference/life_cycles.html">moran()</a></code>: a generation is <span class="math inline">\(n\)</span> birth-death events, each replacing a random individual by the offspring of two parents drawn in proportion to fitness), or the life cycle of Jones et al. (<code><a href="reference/life_cycles.html">viability_selection()</a></code>: separate sexes, females mating with several males, viability selection on zygotes); <code>evomod_model(..., life_cycle = moran())</code>.</li>
 <li>
-<strong>Mutation</strong>: each allele mutates with probability <code>rate</code> per generation (<code><a href="reference/mutation.html">mutation()</a></code> adds a multivariate normal vector with covariance <code>cov</code>; <code><a href="reference/mutation.html">binary_b_mutation()</a></code> and <code><a href="reference/mutation.html">contribution_mutation()</a></code> have their own rates for each kind of gene). A mutation replaces an allele’s effect <span class="math inline">\(e\)</span> by <span class="math inline">\(\rho\, e + \delta\)</span>, with <span class="math inline">\(\rho\)</span> = <code>persistence</code> and <span class="math inline">\(\delta\)</span> a fresh draw; <code>persistence = 1</code> (default) is a random walk, <code>0</code> the house of cards model (<code><a href="reference/mutation.html">hoc_mutation()</a></code>), for every architecture.</li>
+<strong>Mutation</strong>: each allele mutates with probability <code>rate</code> per generation (<code><a href="reference/mutation.html">mutation()</a></code> adds a multivariate normal vector with covariance <code>cov</code>; <code><a href="reference/mutation.html">binary_b_mutation()</a></code> and <code><a href="reference/mutation.html">contribution_mutation()</a></code> have their own rates for each kind of gene). A mutation replaces an allele’s effect <span class="math inline">\(e\)</span> by <span class="math inline">\(\rho\, e + \delta\)</span>, with <span class="math inline">\(\rho\)</span> = <code>persistence</code> and <span class="math inline">\(\delta\)</span> a fresh draw; <code>persistence = 1</code> (default) is a random walk, <code>0</code> the house of cards model (<code><a href="reference/mutation.html">hoc_mutation()</a></code>), for every architecture. <code><a href="reference/pleiotropic_mutation.html">pleiotropic_mutation()</a></code> mutates the size and the direction of an allele’s effect vector separately, at their own rates (Draghi &amp; Wagner 2008), so the pattern of pleiotropy can change more slowly than the size of the effects.</li>
 <li>
 <strong>Recombination</strong>: loci are unlinked by default. <code>genetic_map(chromosomes, length)</code> places loci evenly along chromosomes (Haldane map function), and <code>linkage(rates)</code> sets the recombination fraction between each pair of neighbouring loci; pass either as <code>evomod_model(..., recombination = )</code>.</li>
 <li>

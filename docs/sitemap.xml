@@ -12,6 +12,7 @@
 <url><loc>https://diogro.github.io/evomod2/articles/mutation-models.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/authors.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/index.html</loc></url>
+<url><loc>https://diogro.github.io/evomod2/news/index.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/additive_covariance.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/architectures.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/avg_corr.html</loc></url>
@@ -26,6 +27,7 @@
 <url><loc>https://diogro.github.io/evomod2/reference/mutation.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/mutational_covariance.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/pairwise_epsilon.html</loc></url>
+<url><loc>https://diogro.github.io/evomod2/reference/pleiotropic_mutation.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/plot.evomod_population.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/random_epsilon.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/recombination.html</loc></url>

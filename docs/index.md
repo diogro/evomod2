@@ -244,6 +244,10 @@ get them locally.
   is a random walk, `0` the house of cards model
   ([`hoc_mutation()`](https://diogro.github.io/evomod2/reference/mutation.md)),
   for every architecture.
+  [`pleiotropic_mutation()`](https://diogro.github.io/evomod2/reference/pleiotropic_mutation.md)
+  mutates the size and the direction of an allele’s effect vector
+  separately, at their own rates (Draghi & Wagner 2008), so the pattern
+  of pleiotropy can change more slowly than the size of the effects.
 - **Recombination**: loci are unlinked by default.
   `genetic_map(chromosomes, length)` places loci evenly along
   chromosomes (Haldane map function), and `linkage(rates)` sets the
