@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,13 +78,14 @@
 <span>  env_sd <span class="op">=</span> <span class="fl">0.8</span>,</span>
 <span>  init_sd <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  recombination <span class="op">=</span> <span class="fu"><a href="reference/recombination.html">free_recombination</a></span><span class="op">(</span><span class="op">)</span>,           <span class="co"># default</span></span>
-<span>  life_cycle <span class="op">=</span> <span class="fu"><a href="reference/life_cycles.html">wright_fisher</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>                   <span class="co"># default</span></span>
+<span>  life_cycle <span class="op">=</span> <span class="fu"><a href="reference/life_cycles.html">wright_fisher</a></span><span class="op">(</span><span class="op">)</span>,                   <span class="co"># default</span></span>
+<span>  environment <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span>                             <span class="co"># default: the same env_sd for all</span></span>
 <span><span class="va">pop</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/evolve.html">evolve</a></span><span class="op">(</span><span class="va">model</span>, n <span class="op">=</span> <span class="fl">1000</span>, record_every <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>              regimes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="reference/regimes.html">drift</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span>,</span>
 <span>                             <span class="fu"><a href="reference/regimes.html">stabilizing</a></span><span class="op">(</span><span class="fl">2000</span>, omega <span class="op">=</span> <span class="fl">10</span><span class="op">)</span>,</span>
 <span>                             <span class="fu"><a href="reference/regimes.html">directional</a></span><span class="op">(</span><span class="fl">2000</span>, delta_theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.01</span>, <span class="fl">0.01</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, omega <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pop</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/evolve.html">evolve</a></span><span class="op">(</span><span class="va">pop</span>, <span class="fu"><a href="reference/regimes.html">stabilizing</a></span><span class="op">(</span><span class="fl">500</span>, omega <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span>  <span class="co"># continue the same population</span></span></code></pre></div>
-<p>Read results with <code><a href="reference/statistics.html">trait_means()</a></code>, <code><a href="reference/statistics.html">variances()</a></code>, <code><a href="reference/statistics.html">g_matrices()</a></code>, <code><a href="reference/statistics.html">p_matrices()</a></code>, <code><a href="reference/statistics.html">mean_fitness()</a></code>, <code>plot(pop)</code>. Analyse with <code><a href="reference/avg_corr.html">avg_corr()</a></code>, <code><a href="reference/matrix_statistics.html">autonomy()</a></code>, <code><a href="reference/matrix_statistics.html">mean_autonomy()</a></code>, <code><a href="reference/matrix_statistics.html">eigen_variance()</a></code>, <code><a href="reference/g_decomposition.html">g_decomposition()</a></code>, <code><a href="reference/additive_covariance.html">additive_covariance()</a></code>, <code><a href="reference/mutational_covariance.html">mutational_covariance()</a></code>, <code><a href="reference/genomes.html">local_effects()</a></code>.</p>
+<p>Read results with <code><a href="reference/statistics.html">trait_means()</a></code>, <code><a href="reference/statistics.html">variances()</a></code>, <code><a href="reference/statistics.html">g_matrices()</a></code>, <code><a href="reference/statistics.html">p_matrices()</a></code>, <code><a href="reference/statistics.html">mean_fitness()</a></code>, <code>plot(pop)</code>. Analyse with <code><a href="reference/avg_corr.html">avg_corr()</a></code>, <code><a href="reference/matrix_statistics.html">autonomy()</a></code>, <code><a href="reference/matrix_statistics.html">mean_autonomy()</a></code>, <code><a href="reference/matrix_statistics.html">eigen_variance()</a></code>, <code><a href="reference/g_decomposition.html">g_decomposition()</a></code>, <code><a href="reference/additive_covariance.html">additive_covariance()</a></code>, <code><a href="reference/mutational_covariance.html">mutational_covariance()</a></code>, <code><a href="reference/genomes.html">local_effects()</a></code>. With variance-control loci, also <code><a href="reference/environmental_statistics.html">environmental_variances()</a></code>, <code><a href="reference/environmental_statistics.html">homozygosity()</a></code> and <code><a href="reference/environmental_statistics.html">canalizer_values()</a></code>.</p>
 </div>
 <div class="section level3">
 <h3 id="components-pick-one-of-each">Components (pick one of each)<a class="anchor" aria-label="anchor" href="#components-pick-one-of-each"></a></h3>
@@ -103,7 +104,10 @@
 </td>
 </tr><tr><td>Life cycle</td>
 <td>
-<code><a href="reference/life_cycles.html">wright_fisher()</a></code> (discrete generations), <code><a href="reference/life_cycles.html">moran()</a></code> (overlapping), <code><a href="reference/life_cycles.html">viability_selection()</a></code> (sexes, viability selection; Jones et al.)</td>
+<code><a href="reference/life_cycles.html">wright_fisher()</a></code> (discrete generations; <code>selfing = FALSE</code> forbids selfing), <code><a href="reference/life_cycles.html">moran()</a></code> (overlapping), <code><a href="reference/life_cycles.html">viability_selection()</a></code> (sexes, viability selection; Jones et al.), <code><a href="reference/life_cycles.html">sib_mating()</a></code>, <code><a href="reference/life_cycles.html">selfing()</a></code> (inbreeding)</td>
+</tr><tr><td>Environment</td>
+<td>
+<code>NULL</code> (default), or <code><a href="reference/variance_control.html">variance_control()</a></code>: loci that set the environmental variance (exponential or linear scale, dominance, per trait or shared)</td>
 </tr><tr><td>Regimes</td>
 <td>
 <code><a href="reference/regimes.html">drift()</a></code>, <code><a href="reference/regimes.html">stabilizing()</a></code>, <code><a href="reference/regimes.html">directional()</a></code>, <code><a href="reference/regimes.html">fluctuating()</a></code>
@@ -116,7 +120,7 @@
 <li>
 <strong>Rates are per allele (or per entry of B) per generation.</strong> A diploid locus has two alleles, so the expected number of mutations per genome is <code>rate * 2 * loci</code> (see <code>mutational_covariance(pop)$expected_mutations</code>).</li>
 <li>
-<strong>Genomes</strong> are arrays <code>rows x alleles x individuals</code> (<code>genomes(pop)</code>); alleles <code>2l - 1</code> and <code>2l</code> are the paternal and maternal copies of locus <code>l</code>. Rows are the effect vector (one per trait), except for <code><a href="reference/architectures.html">binary_b()</a></code> (<code>y</code>, then the column of <code>B</code>) and <code><a href="reference/architectures.html">contribution_matrix()</a></code> (one scalar).</li>
+<strong>Genomes</strong> are arrays <code>rows x alleles x individuals</code> (<code>genomes(pop)</code>); alleles <code>2l - 1</code> and <code>2l</code> are the paternal and maternal copies of locus <code>l</code>. Rows are the effect vector (one per trait), except for <code><a href="reference/architectures.html">binary_b()</a></code> (<code>y</code>, then the column of <code>B</code>) and <code><a href="reference/architectures.html">contribution_matrix()</a></code> (one scalar). Variance-control loci come last (the final <code>2 * loci</code> columns) and use the first row, or the first <code>traits</code> rows when <code>per_trait = TRUE</code>.</li>
 <li>
 <strong>The optimum carries over</strong> between regimes and between <code><a href="reference/evolve.html">evolve()</a></code> calls; a regime resets it only when given <code>theta</code>. <code><a href="reference/regimes.html">directional()</a></code> moves it before selection in every generation; <code><a href="reference/regimes.html">fluctuating()</a></code> jumps after every <code>every</code> generations.</li>
 <li>
@@ -132,6 +136,10 @@
 <li>
 <strong>Binary B mutation:</strong> <code>b_mutation = "flip"</code> (default) always changes a mutated entry; <code>"random"</code> reproduces the original C code of Melo &amp; Marroig (2015), where entries changed at half the nominal rate.</li>
 </ul></div>
+<div class="section level3">
+<h3 id="inbred-lines">Inbred lines<a class="anchor" aria-label="anchor" href="#inbred-lines"></a></h3>
+<p><code>found_lines(pop, lines, size, regimes, life_cycle = sib_mating())</code> samples <code>size</code> founders per line from <code>pop</code> and evolves each line on its own seed (results do not depend on <code>cores</code>). <code><a href="reference/found_lines.html">line_summary()</a></code> gives, per generation, the mean within-line variances (<code>P_within</code>, <code>G_within</code>, <code>Ve_within</code>), the variance among line means and the mean homozygosity. With continuous allelic effects, alleles are identical only by descent, so homozygosity tracks the inbreeding coefficient F when the base population has distinct alleles (<code>init_sd &gt; 0</code> in the model and in <code><a href="reference/variance_control.html">variance_control()</a></code>).</p>
+</div>
 <div class="section level3">
 <h3 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a></h3>
 <p>Random numbers come from R’s generator: <code>seed =</code> (or <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>) makes a run reproducible, and continuing a population in several <code><a href="reference/evolve.html">evolve()</a></code> calls gives the same result as one call. When running replicates in parallel, give each its own seed.</p>

@@ -10,7 +10,8 @@
 genomes(): genomes of the current population, an array
 rows x alleles x individuals (alleles 2l - 1 and 2l are locus l).
 Rows are the allelic effect vector (one per trait), or, for binary_b(),
-y followed by the column of B.
+y followed by the column of B. With variance_control() loci, their
+alleles are the last 2 * loci columns.
 genotypic_values(): genotypic values of genomes under an architecture
 (traits x individuals).
 local_effects(): effect of each locus of one genome in the background of
@@ -23,7 +24,8 @@ for the additive architecture.
 genomes(): genomes of the current population, an array
 rows x alleles x individuals (alleles 2l - 1 and 2l are locus l).
 Rows are the allelic effect vector (one per trait), or, for binary_b(),
-y followed by the column of B.
+y followed by the column of B. With variance_control() loci, their
+alleles are the last 2 * loci columns.
 genotypic_values(): genotypic values of genomes under an architecture
 (traits x individuals).
 local_effects(): effect of each locus of one genome in the background of
@@ -39,7 +41,7 @@ for the additive architecture.
 
     <a class="navbar-brand me-2" href="../index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,7 +89,8 @@ for the additive architecture.
 <ul><li><p><code>genomes()</code>: genomes of the current population, an array
 <code>rows x alleles x individuals</code> (alleles <code>2l - 1</code> and <code>2l</code> are locus <code>l</code>).
 Rows are the allelic effect vector (one per trait), or, for <code><a href="architectures.html">binary_b()</a></code>,
-<code>y</code> followed by the column of <code>B</code>.</p></li>
+<code>y</code> followed by the column of <code>B</code>. With <code><a href="variance_control.html">variance_control()</a></code> loci, their
+alleles are the last <code>2 * loci</code> columns.</p></li>
 <li><p><code>genotypic_values()</code>: genotypic values of genomes under an architecture
 (traits x individuals).</p></li>
 <li><p><code>local_effects()</code>: effect of each locus of one genome in the background of

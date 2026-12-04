@@ -4,7 +4,9 @@
   `rows x alleles x individuals` (alleles `2l - 1` and `2l` are locus
   `l`). Rows are the allelic effect vector (one per trait), or, for
   [`binary_b()`](https://diogro.github.io/evomod2/reference/architectures.md),
-  `y` followed by the column of `B`.
+  `y` followed by the column of `B`. With
+  [`variance_control()`](https://diogro.github.io/evomod2/reference/variance_control.md)
+  loci, their alleles are the last `2 * loci` columns.
 
 - `genotypic_values()`: genotypic values of genomes under an
   architecture (traits x individuals).

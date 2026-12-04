@@ -10,6 +10,9 @@
 wright_fisher() (the default): discrete generations. Every generation,
 each individual mutates and the whole population is replaced by n
 offspring of parents drawn with probability proportional to fitness.
+Sire and dam are drawn independently, so an individual can mate with
+itself (probability about 1/n); with selfing = FALSE the dam is
+always a different individual.
 moran(): overlapping generations. A generation is n birth-death
 events; at each event a random individual dies and is replaced by the
 offspring of two parents drawn with probability proportional to fitness
@@ -23,6 +26,9 @@ about twice as strong as with wright_fisher() at the same n.
 wright_fisher() (the default): discrete generations. Every generation,
 each individual mutates and the whole population is replaced by n
 offspring of parents drawn with probability proportional to fitness.
+Sire and dam are drawn independently, so an individual can mate with
+itself (probability about 1/n); with selfing = FALSE the dam is
+always a different individual.
 moran(): overlapping generations. A generation is n birth-death
 events; at each event a random individual dies and is replaced by the
 offspring of two parents drawn with probability proportional to fitness
@@ -39,7 +45,7 @@ about twice as strong as with wright_fisher() at the same n.
 
     <a class="navbar-brand me-2" href="../index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,7 +92,10 @@ about twice as strong as with wright_fisher() at the same n.
 
 <ul><li><p><code>wright_fisher()</code> (the default): discrete generations. Every generation,
 each individual mutates and the whole population is replaced by <code>n</code>
-offspring of parents drawn with probability proportional to fitness.</p></li>
+offspring of parents drawn with probability proportional to fitness.
+Sire and dam are drawn independently, so an individual can mate with
+itself (probability about <code>1/n</code>); with <code>selfing = FALSE</code> the dam is
+always a different individual.</p></li>
 <li><p><code>moran()</code>: overlapping generations. A generation is <code>n</code> birth-death
 events; at each event a random individual dies and is replaced by the
 offspring of two parents drawn with probability proportional to fitness
@@ -98,7 +107,11 @@ about twice as strong as with <code>wright_fisher()</code> at the same <code>n</
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">wright_fisher</span><span class="op">(</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">wright_fisher</span><span class="op">(</span>selfing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">sib_mating</span><span class="op">(</span>pairs <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">selfing</span><span class="op">(</span>parents <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">moran</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
@@ -109,7 +122,19 @@ about twice as strong as with <code>wright_fisher()</code> at the same <code>n</
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-mates">mates<a class="anchor" aria-label="anchor" href="#arg-mates"></a></dt>
+<dl><dt id="arg-selfing">selfing<a class="anchor" aria-label="anchor" href="#arg-selfing"></a></dt>
+<dd><p>if <code>FALSE</code>, an individual never mates with itself.</p></dd>
+
+
+<dt id="arg-pairs">pairs<a class="anchor" aria-label="anchor" href="#arg-pairs"></a></dt>
+<dd><p>number of breeding pairs per generation.</p></dd>
+
+
+<dt id="arg-parents">parents<a class="anchor" aria-label="anchor" href="#arg-parents"></a></dt>
+<dd><p>number of selfing parents per generation.</p></dd>
+
+
+<dt id="arg-mates">mates<a class="anchor" aria-label="anchor" href="#arg-mates"></a></dt>
 <dd><p>number of males each female mates with.</p></dd>
 
 
@@ -133,8 +158,21 @@ adults are drawn at random from the survivors (if fewer than <code>n</code> surv
 survivors are resampled to keep <code>n</code>). <code>n</code> must be even. With the defaults
 (2 mates, 2 offspring each), the effective population size is about <code>n</code>,
 as with <code>wright_fisher()</code>.</p></li>
+<li><p><code>sib_mating()</code>: discrete generations of full-sib mating, the usual way
+of making inbred lines. Every generation, each individual mutates and
+<code>pairs</code> pairs of distinct parents are drawn with probability proportional
+to fitness; the <code>n</code> offspring are shared among the pairs (offspring <code>i</code>
+comes from pair <code>i</code> modulo <code>pairs</code>). With <code>pairs = 1</code> all members of a
+generation are full sibs, and the inbreeding coefficient follows
+\(F_t = (1 + 2 F_{t-1} + F_{t-2}) / 4\).</p></li>
+<li><p><code>selfing()</code>: discrete generations of self-fertilization. Every
+generation, each individual mutates and <code>parents</code> individuals are drawn
+with probability proportional to fitness; each produces its share of the
+<code>n</code> offspring by selfing. With <code>parents = 1</code> (single-seed descent),
+\(F_t = 1 - (1 - F_0) / 2^t\).</p></li>
 </ul><p>Statistics are recorded, and directional or fluctuating optima move,
-between generations.</p>
+between generations. <code><a href="found_lines.html">found_lines()</a></code> uses <code>sib_mating()</code> or <code>selfing()</code> to
+make many inbred lines from one population.</p>
     </div>
 
     <div class="section level2">
@@ -142,6 +180,24 @@ between generations.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">moran</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "moran"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"class")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "evomod_life_cycle"</span>
+<span class="r-in"><span><span class="fu">sib_mating</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $type</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "sib_mating"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $pairs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"class")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "evomod_life_cycle"</span>
+<span class="r-in"><span><span class="fu">wright_fisher</span><span class="op">(</span>selfing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $type</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "wright_fisher"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $selfing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"class")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "evomod_life_cycle"</span>

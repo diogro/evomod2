@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,7 +78,7 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>Individual-based simulations of the evolution of genetic architecture in multivariate quantitative traits. Genotype-phenotype maps can be additive, multilinear epistatic (one tensor shared by all pairs of loci, or one per pair), a binary ontogenetic matrix (Melo &amp; Marroig 2015) or a contribution matrix (do O &amp; Whitlock 2023); mutation can be a random walk or house of cards; loci can be unlinked or on a genetic map; populations can have discrete generations, overlapping generations or separate sexes with viability selection; and the optimum can be stable, move steadily or fluctuate. The analysis tools split G into its pleiotropic and linkage disequilibrium parts and its additive and epistatic parts, and measure the mutational covariance matrix M. The simulation engine is written in C++ (Rcpp + RcppArmadillo); everything is driven from R.</p>
+<p>Individual-based simulations of the evolution of genetic architecture in multivariate quantitative traits. Genotype-phenotype maps can be additive, multilinear epistatic (one tensor shared by all pairs of loci, or one per pair), a binary ontogenetic matrix (Melo &amp; Marroig 2015) or a contribution matrix (do O &amp; Whitlock 2023); mutation can be a random walk or house of cards; loci can be unlinked or on a genetic map; populations can have discrete generations, overlapping generations, separate sexes with viability selection, full-sib mating or selfing; the environmental variance can be under genetic control; and the optimum can be stable, move steadily or fluctuate. The analysis tools split G into its pleiotropic and linkage disequilibrium parts and its additive and epistatic parts, and measure the mutational covariance matrix M. The simulation engine is written in C++ (Rcpp + RcppArmadillo); everything is driven from R.</p>
 <p>Documentation and articles: <a href="https://diogro.github.io/evomod2/" class="uri">https://diogro.github.io/evomod2/</a>.</p>
 <p>evomod2 extends the model of Melo &amp; Marroig (2015, <em>PNAS</em> <a href="https://doi.org/10.1073/pnas.1322632112" class="external-link">10.1073/pnas.1322632112</a>). The Julia package <a href="https://github.com/diogro/evomod_julia" class="external-link">EvoMod.jl</a> is the reference implementation used for prototyping new models and for cross-checking this package.</p>
 <div class="section level2">
@@ -203,9 +203,11 @@
 </ul>
 <code><a href="reference/genomes.html">local_effects()</a></code> gives each locus’s effect in the background of the rest of the genome.</li>
 <li>
-<strong>Phenotypes</strong>: <span class="math inline">\(z = x + e\)</span>, <span class="math inline">\(e \sim N(0, \sigma_e^2 I)\)</span> with <span class="math inline">\(\sigma_e\)</span> = <code>env_sd</code>.</li>
+<strong>Phenotypes</strong>: <span class="math inline">\(z = x + e\)</span>, <span class="math inline">\(e \sim N(0, \sigma_e^2 I)\)</span> with <span class="math inline">\(\sigma_e\)</span> = <code>env_sd</code>. With <code>evomod_model(..., environment = variance_control())</code>, extra loci set the scale of the environmental effect: <span class="math inline">\(z = x + \sigma_e\, s(m) \odot e\)</span>, where <span class="math inline">\(m\)</span> is the value of the variance-control loci and <span class="math inline">\(s(m) = e^{m/2}\)</span> (environmental variance <span class="math inline">\(\sigma_e^2 e^m\)</span>) or <span class="math inline">\(\max(0, 1 + m)\)</span>. A locus with alleles <span class="math inline">\(a_1, a_2\)</span> adds <span class="math inline">\(2[(1 - h)\min(a_1, a_2) + h\max(a_1, a_2)]\)</span> to <span class="math inline">\(m\)</span>, so dominance <span class="math inline">\(h &lt; 0.5\)</span> makes alleles that raise the variance partially recessive (Hill &amp; Mulder 2010; Wagner, Booth &amp; Bagheri-Chaichian 1997). <code><a href="reference/environmental_statistics.html">environmental_variances()</a></code> and <code><a href="reference/environmental_statistics.html">canalizer_values()</a></code> read the results.</li>
 <li>
-<strong>Life cycle</strong>: discrete generations (<code><a href="reference/life_cycles.html">wright_fisher()</a></code>, the default) or overlapping generations (<code><a href="reference/life_cycles.html">moran()</a></code>: a generation is <span class="math inline">\(n\)</span> birth-death events, each replacing a random individual by the offspring of two parents drawn in proportion to fitness), or the life cycle of Jones et al. (<code><a href="reference/life_cycles.html">viability_selection()</a></code>: separate sexes, females mating with several males, viability selection on zygotes); <code>evomod_model(..., life_cycle = moran())</code>.</li>
+<strong>Life cycle</strong>: discrete generations (<code><a href="reference/life_cycles.html">wright_fisher()</a></code>, the default) or overlapping generations (<code><a href="reference/life_cycles.html">moran()</a></code>: a generation is <span class="math inline">\(n\)</span> birth-death events, each replacing a random individual by the offspring of two parents drawn in proportion to fitness), or the life cycle of Jones et al. (<code><a href="reference/life_cycles.html">viability_selection()</a></code>: separate sexes, females mating with several males, viability selection on zygotes); <code>evomod_model(..., life_cycle = moran())</code>. For inbreeding, <code><a href="reference/life_cycles.html">sib_mating()</a></code> (full-sib mating) and <code><a href="reference/life_cycles.html">selfing()</a></code>; <code>wright_fisher(selfing = FALSE)</code> forbids self-fertilization.</li>
+<li>
+<strong>Inbred lines</strong>: <code><a href="reference/found_lines.html">found_lines()</a></code> samples founders from a population and runs many lines under a new life cycle; <code><a href="reference/found_lines.html">line_summary()</a></code> gives the variances within and among lines, and <code><a href="reference/environmental_statistics.html">homozygosity()</a></code> tracks inbreeding.</li>
 <li>
 <strong>Mutation</strong>: each allele mutates with probability <code>rate</code> per generation (<code><a href="reference/mutation.html">mutation()</a></code> adds a multivariate normal vector with covariance <code>cov</code>; <code><a href="reference/mutation.html">binary_b_mutation()</a></code> and <code><a href="reference/mutation.html">contribution_mutation()</a></code> have their own rates for each kind of gene). A mutation replaces an allele’s effect <span class="math inline">\(e\)</span> by <span class="math inline">\(\rho\, e + \delta\)</span>, with <span class="math inline">\(\rho\)</span> = <code>persistence</code> and <span class="math inline">\(\delta\)</span> a fresh draw; <code>persistence = 1</code> (default) is a random walk, <code>0</code> the house of cards model (<code><a href="reference/mutation.html">hoc_mutation()</a></code>), for every architecture. <code><a href="reference/pleiotropic_mutation.html">pleiotropic_mutation()</a></code> mutates the size and the direction of an allele’s effect vector separately, at their own rates (Draghi &amp; Wagner 2008), so the pattern of pleiotropy can change more slowly than the size of the effects.</li>
 <li>
@@ -260,6 +262,11 @@
 <td>
 <code>FreeRecombination</code>, <code>LinkageMap</code>
 </td>
+</tr>
+<tr>
+<td><code>Environment</code></td>
+<td>genome → scale of the environmental effect</td>
+<td><code>VarianceControl</code></td>
 </tr>
 </tbody>
 </table>

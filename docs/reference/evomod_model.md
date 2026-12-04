@@ -12,7 +12,8 @@ evomod_model(
   env_sd = 0,
   init_sd = 0,
   recombination = free_recombination(),
-  life_cycle = wright_fisher()
+  life_cycle = wright_fisher(),
+  environment = NULL
 )
 ```
 
@@ -52,6 +53,13 @@ evomod_model(
   (overlapping generations) or
   [`viability_selection()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
   (separate sexes and viability selection, Jones et al.).
+
+- environment:
+
+  `NULL` (the default: the environmental variance is the same for every
+  individual), or
+  [`variance_control()`](https://diogro.github.io/evomod2/reference/variance_control.md)
+  loci, which make the environmental variance depend on the genotype.
 
 ## Value
 

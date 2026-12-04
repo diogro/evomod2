@@ -16,9 +16,11 @@
 <url><loc>https://diogro.github.io/evomod2/reference/additive_covariance.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/architectures.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/avg_corr.html</loc></url>
+<url><loc>https://diogro.github.io/evomod2/reference/environmental_statistics.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/evolve.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/evomod2-package.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/evomod_model.html</loc></url>
+<url><loc>https://diogro.github.io/evomod2/reference/found_lines.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/g_decomposition.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/genomes.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/index.html</loc></url>
@@ -34,5 +36,6 @@
 <url><loc>https://diogro.github.io/evomod2/reference/regimes.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/shuffle_genomes.html</loc></url>
 <url><loc>https://diogro.github.io/evomod2/reference/statistics.html</loc></url>
+<url><loc>https://diogro.github.io/evomod2/reference/variance_control.html</loc></url>
 </urlset>
 

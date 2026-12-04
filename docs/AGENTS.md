@@ -34,7 +34,8 @@ model <- evomod_model(
   env_sd = 0.8,
   init_sd = 0.1,
   recombination = free_recombination(),           # default
-  life_cycle = wright_fisher())                   # default
+  life_cycle = wright_fisher(),                   # default
+  environment = NULL)                             # default: the same env_sd for all
 pop <- evolve(model, n = 1000, record_every = 50, seed = 1,
               regimes = list(drift(500),
                              stabilizing(2000, omega = 10),
@@ -57,6 +58,11 @@ Read results with
 [`additive_covariance()`](https://diogro.github.io/evomod2/reference/additive_covariance.md),
 [`mutational_covariance()`](https://diogro.github.io/evomod2/reference/mutational_covariance.md),
 [`local_effects()`](https://diogro.github.io/evomod2/reference/genomes.md).
+With variance-control loci, also
+[`environmental_variances()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md),
+[`homozygosity()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md)
+and
+[`canalizer_values()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md).
 
 ### Components (pick one of each)
 
@@ -65,7 +71,8 @@ Read results with
 | Architecture | [`additive()`](https://diogro.github.io/evomod2/reference/architectures.md), [`binary_b()`](https://diogro.github.io/evomod2/reference/architectures.md), [`multilinear()`](https://diogro.github.io/evomod2/reference/architectures.md) (shared tensor from [`random_epsilon()`](https://diogro.github.io/evomod2/reference/random_epsilon.md), or one tensor per pair of loci from [`pairwise_epsilon()`](https://diogro.github.io/evomod2/reference/pairwise_epsilon.md)), [`contribution_matrix()`](https://diogro.github.io/evomod2/reference/architectures.md) |
 | Mutation | [`mutation()`](https://diogro.github.io/evomod2/reference/mutation.md) / [`hoc_mutation()`](https://diogro.github.io/evomod2/reference/mutation.md) for additive and multilinear; [`pleiotropic_mutation()`](https://diogro.github.io/evomod2/reference/pleiotropic_mutation.md) (size and direction of effect vectors mutate at separate rates) for the same architectures; [`binary_b_mutation()`](https://diogro.github.io/evomod2/reference/mutation.md) for [`binary_b()`](https://diogro.github.io/evomod2/reference/architectures.md); [`contribution_mutation()`](https://diogro.github.io/evomod2/reference/mutation.md) for [`contribution_matrix()`](https://diogro.github.io/evomod2/reference/architectures.md) (the model checks the match) |
 | Recombination | [`free_recombination()`](https://diogro.github.io/evomod2/reference/recombination.md), `genetic_map(chromosomes, length)`, `linkage(rates)` |
-| Life cycle | [`wright_fisher()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (discrete generations), [`moran()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (overlapping), [`viability_selection()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (sexes, viability selection; Jones et al.) |
+| Life cycle | [`wright_fisher()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (discrete generations; `selfing = FALSE` forbids selfing), [`moran()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (overlapping), [`viability_selection()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (sexes, viability selection; Jones et al.), [`sib_mating()`](https://diogro.github.io/evomod2/reference/life_cycles.md), [`selfing()`](https://diogro.github.io/evomod2/reference/life_cycles.md) (inbreeding) |
+| Environment | `NULL` (default), or [`variance_control()`](https://diogro.github.io/evomod2/reference/variance_control.md): loci that set the environmental variance (exponential or linear scale, dominance, per trait or shared) |
 | Regimes | [`drift()`](https://diogro.github.io/evomod2/reference/regimes.md), [`stabilizing()`](https://diogro.github.io/evomod2/reference/regimes.md), [`directional()`](https://diogro.github.io/evomod2/reference/regimes.md), [`fluctuating()`](https://diogro.github.io/evomod2/reference/regimes.md) |
 
 ### Conventions that are easy to get wrong
@@ -86,7 +93,9 @@ Read results with
   [`binary_b()`](https://diogro.github.io/evomod2/reference/architectures.md)
   (`y`, then the column of `B`) and
   [`contribution_matrix()`](https://diogro.github.io/evomod2/reference/architectures.md)
-  (one scalar).
+  (one scalar). Variance-control loci come last (the final `2 * loci`
+  columns) and use the first row, or the first `traits` rows when
+  `per_trait = TRUE`.
 - **The optimum carries over** between regimes and between
   [`evolve()`](https://diogro.github.io/evomod2/reference/evolve.md)
   calls; a regime resets it only when given `theta`.
@@ -112,6 +121,20 @@ Read results with
 - **Binary B mutation:** `b_mutation = "flip"` (default) always changes
   a mutated entry; `"random"` reproduces the original C code of Melo &
   Marroig (2015), where entries changed at half the nominal rate.
+
+### Inbred lines
+
+`found_lines(pop, lines, size, regimes, life_cycle = sib_mating())`
+samples `size` founders per line from `pop` and evolves each line on its
+own seed (results do not depend on `cores`).
+[`line_summary()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+gives, per generation, the mean within-line variances (`P_within`,
+`G_within`, `Ve_within`), the variance among line means and the mean
+homozygosity. With continuous allelic effects, alleles are identical
+only by descent, so homozygosity tracks the inbreeding coefficient F
+when the base population has distinct alleles (`init_sd > 0` in the
+model and in
+[`variance_control()`](https://diogro.github.io/evomod2/reference/variance_control.md)).
 
 ### Reproducibility
 

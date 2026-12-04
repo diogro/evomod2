@@ -1,5 +1,40 @@
 # Changelog
 
+## evomod2 0.3.0
+
+Genetic control of the environmental variance, and inbred lines.
+
+- [`variance_control()`](https://diogro.github.io/evomod2/reference/variance_control.md):
+  loci whose genotype sets the environmental variance of an individual,
+  `z = x + env_sd * s(m) * e`, with an exponential or a linear scale,
+  one value for all traits or one per trait, any dominance between
+  alleles, and their own mutation rate. Pass it to
+  `evomod_model(..., environment = )`. Their alleles are the last
+  columns of the genomes; the analysis functions use only the
+  architecture’s loci.
+- New life cycles:
+  [`sib_mating()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
+  (full-sib mating) and
+  [`selfing()`](https://diogro.github.io/evomod2/reference/life_cycles.md);
+  `wright_fisher(selfing = FALSE)` forbids self-fertilization.
+- [`found_lines()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  founds many inbred lines from a population, with
+  [`line_variances()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  and
+  [`line_summary()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  for the variance within and among lines.
+- New recorded statistics: the mean environmental variance, the
+  homozygosity of the architecture’s and of the variance-control loci,
+  and the mean and variance of the variance-control value; read them
+  with
+  [`environmental_variances()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md)
+  and
+  [`homozygosity()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md).
+  [`canalizer_values()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md)
+  gives the variance-control value of every individual.
+- Models that use none of these features give exactly the results of
+  0.2.0 (tested against stored runs).
+
 ## evomod2 0.2.0
 
 - [`pleiotropic_mutation()`](https://diogro.github.io/evomod2/reference/pleiotropic_mutation.md):

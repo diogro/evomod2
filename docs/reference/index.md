@@ -27,9 +27,13 @@ Genetic architectures, mutation, recombination and life cycles.
   [`linkage()`](https://diogro.github.io/evomod2/reference/recombination.md)
   : Recombination
 - [`wright_fisher()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
+  [`sib_mating()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
+  [`selfing()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
   [`moran()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
   [`viability_selection()`](https://diogro.github.io/evomod2/reference/life_cycles.md)
   : Life cycles
+- [`variance_control()`](https://diogro.github.io/evomod2/reference/variance_control.md)
+  : Loci that control the environmental variance
 
 ## Selection regimes and simulation
 
@@ -40,6 +44,11 @@ Genetic architectures, mutation, recombination and life cycles.
   : Selection regimes
 - [`evolve()`](https://diogro.github.io/evomod2/reference/evolve.md) :
   Evolve a population
+- [`found_lines()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  [`line_variances()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  [`line_summary()`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  [`print(`*`<evomod_lines>`*`)`](https://diogro.github.io/evomod2/reference/found_lines.md)
+  : Found inbred lines from a population
 - [`plot(`*`<evomod_population>`*`)`](https://diogro.github.io/evomod2/reference/plot.evomod_population.md)
   : Plot recorded statistics
 
@@ -51,6 +60,10 @@ Genetic architectures, mutation, recombination and life cycles.
   [`g_matrices()`](https://diogro.github.io/evomod2/reference/statistics.md)
   [`p_matrices()`](https://diogro.github.io/evomod2/reference/statistics.md)
   : Recorded population statistics
+- [`environmental_variances()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md)
+  [`homozygosity()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md)
+  [`canalizer_values()`](https://diogro.github.io/evomod2/reference/environmental_statistics.md)
+  : Environmental variance, variance control and homozygosity
 - [`genomes()`](https://diogro.github.io/evomod2/reference/genomes.md)
   [`genotypic_values()`](https://diogro.github.io/evomod2/reference/genomes.md)
   [`local_effects()`](https://diogro.github.io/evomod2/reference/genomes.md)

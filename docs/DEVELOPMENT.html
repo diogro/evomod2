@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,9 +61,9 @@
 <div class="section level2">
 <h2 id="layout">Layout<a class="anchor" aria-label="anchor" href="#layout"></a></h2>
 <ul><li>
-<code>src/evomod.h</code>: the C++ component interfaces (<code>Architecture</code>, <code>Mutation</code>, <code>Fitness</code>, <code>Recombination</code>) and their implementations; <code>src/components.cpp</code> builds components from the R lists (<code>make_*()</code> factories); <code>src/simulate.cpp</code> has the generation loop (<code>evolve_cpp</code>) and C++ helpers exported to R.</li>
+<code>src/evomod.h</code>: the C++ component interfaces (<code>Architecture</code>, <code>Mutation</code>, <code>Fitness</code>, <code>Recombination</code>, <code>Environment</code>) and their implementations; <code>src/components.cpp</code> builds components from the R lists (<code>make_*()</code> factories); <code>src/simulate.cpp</code> has the generation loop (<code>evolve_cpp</code>) and C++ helpers exported to R.</li>
 <li>
-<code>R/</code>: constructors (<code>architecture.R</code>, <code>model.R</code>, <code>regimes.R</code>, <code>recombination.R</code>), <code>evolve.R</code>, accessors and analysis (<code>accessors.R</code>, <code>statistics.R</code>), <code>plot.R</code>.</li>
+<code>R/</code>: constructors (<code>architecture.R</code>, <code>model.R</code>, <code>regimes.R</code>, <code>recombination.R</code>), <code>evolve.R</code>, <code>lines.R</code> (inbred lines), accessors and analysis (<code>accessors.R</code>, <code>statistics.R</code>), <code>plot.R</code>.</li>
 <li>
 <code>tests/testthat/</code>: unit tests; <code>validation/</code>: cross-checks against independent implementations (EvoMod.jl, the original C code), not run in CI.</li>
 <li>
@@ -77,8 +77,10 @@
 <li>reproduction:
 <ul><li>Wright-Fisher: every genome mutates (<code>Mutation::mutate</code>), <code>n</code> sires and <code>n</code> dames are drawn with probability proportional to fitness, and <code>Recombination::offspring</code> builds the offspring into a separate buffer, which is then swapped in (parents are never overwritten);</li>
 <li>Moran: <code>n</code> events; each replaces a random individual by an offspring of two parents drawn from a Fenwick tree of fitnesses, the offspring then mutates, and only its fitness is updated;</li>
+<li>
+<code><a href="reference/life_cycles.html">sib_mating()</a></code>: every genome mutates, <code>pairs</code> pairs of distinct parents are drawn, and offspring <code>i</code> comes from pair <code>i % pairs</code>; <code><a href="reference/life_cycles.html">selfing()</a></code>: <code>parents</code> individuals are drawn and offspring <code>i</code> is a selfed offspring of parent <code>i % parents</code>; <code>wright_fisher(selfing = FALSE)</code> redraws a dam equal to her sire;</li>
 </ul></li>
-<li>genotypic values (<code>Architecture::genotypic_value</code>) and phenotypes (<code>x + Normal(0, env_sd)</code>) are computed;</li>
+<li>genotypic values (<code>Architecture::genotypic_value</code>) and phenotypes (<code>x + env_sd * s % Normal(0, 1)</code>, with <code>s = 1</code> without an <code>Environment</code>) are computed;</li>
 <li>statistics are recorded when <code>generation % record_every == 0</code>.</li>
 </ol><p>The optimum carries over between regimes; a regime resets it only when the user gives <code>theta</code> (<code>reset_theta</code>).</p>
 </div>
@@ -92,7 +94,15 @@
 <code>Recombination</code>: <code>offspring(sire, dame, kid)</code>; column <code>2l</code> of the kid gets one of the sire’s alleles at locus <code>l</code> (0-based), column <code>2l + 1</code> one of the dam’s.</li>
 <li>
 <code>Fitness</code>: <code>log_fitness(Z)</code> for a traits x individuals matrix.</li>
-</ul></div>
+<li>
+<code>Environment</code> (optional, <code>nullptr</code> when the model has none): <code>value(env_alleles)</code> (the variance-control value <code>m</code>), <code>scale(env_alleles, traits)</code> (the scale <code>s</code> of the environmental effect, one per trait) and <code>mutate(env_alleles)</code>. <code>VarianceControl</code> is the only implementation.</li>
+</ul><div class="section level3">
+<h3 id="genome-layout-and-the-engine">Genome layout and the <code>Engine</code>
+<a class="anchor" aria-label="anchor" href="#genome-layout-and-the-engine"></a></h3>
+<p>A genome is a <code>state_rows x 2 * (loci + env_loci)</code> matrix: the architecture’s alleles first, then the variance-control alleles. The generation loop never hands a component the whole genome. The <code>Engine</code> struct in <code>src/simulate.cpp</code> makes non-copying Armadillo aliases (<code>arma::mat(ptr, rows, cols, false, true)</code>) of the first <code>2 * loci</code> columns for the <code>Architecture</code> and <code>Mutation</code>, and of the last <code>2 * env_loci</code> columns for the <code>Environment</code>, so existing components need no change. <code>Recombination</code> sees all loci. In R, <code>trait_genomes()</code> and <code>architecture_columns()</code> drop the variance-control columns before calling architecture helpers.</p>
+<p>Models without an <code>Environment</code> must draw random numbers in exactly the same order as 0.2.0: <code>tests/testthat/test-reference.R</code> compares seeded runs with <code>reference-0.2.0.rds</code> using <code>expect_identical()</code>. Keep that test passing; if a change is meant to alter old results, say so in NEWS and regenerate the file as <code>reference-runs.R</code> explains.</p>
+</div>
+</div>
 <div class="section level2">
 <h2 id="random-numbers">Random numbers<a class="anchor" aria-label="anchor" href="#random-numbers"></a></h2>
 <p>Use only R’s generator from C++ (<code>R::unif_rand()</code>, <code>R::norm_rand()</code>, <code>R::rbinom()</code>, <code>rnorm_vec()</code>), never <code>&lt;random&gt;</code> or Armadillo’s generator, so that <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> and <code>seed =</code> reproduce runs and a population continued over several <code><a href="reference/evolve.html">evolve()</a></code> calls matches a single call. Draw the random numbers in the same order on every code path you do not mean to change.</p>
