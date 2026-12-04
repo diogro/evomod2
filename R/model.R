@@ -146,6 +146,9 @@ pleiotropic_mutation <- function(rate_size, sd_size, rate_direction, sd_directio
 #' * `wright_fisher()` (the default): discrete generations. Every generation,
 #'   each individual mutates and the whole population is replaced by `n`
 #'   offspring of parents drawn with probability proportional to fitness.
+#'   Sire and dam are drawn independently, so an individual can mate with
+#'   itself (probability about `1/n`); with `selfing = FALSE` the dam is
+#'   always a different individual.
 #' * `moran()`: overlapping generations. A generation is `n` birth-death
 #'   events; at each event a random individual dies and is replaced by the
 #'   offspring of two parents drawn with probability proportional to fitness
@@ -164,21 +167,58 @@ pleiotropic_mutation <- function(rate_size, sd_size, rate_direction, sd_directio
 #'   (2 mates, 2 offspring each), the effective population size is about `n`,
 #'   as with `wright_fisher()`.
 #'
-#' Statistics are recorded, and directional or fluctuating optima move,
-#' between generations.
+#' * `sib_mating()`: discrete generations of full-sib mating, the usual way
+#'   of making inbred lines. Every generation, each individual mutates and
+#'   `pairs` pairs of distinct parents are drawn with probability proportional
+#'   to fitness; the `n` offspring are shared among the pairs (offspring `i`
+#'   comes from pair `i` modulo `pairs`). With `pairs = 1` all members of a
+#'   generation are full sibs, and the inbreeding coefficient follows
+#'   \eqn{F_t = (1 + 2 F_{t-1} + F_{t-2}) / 4}{F_t = (1 + 2 F_(t-1) + F_(t-2)) / 4}.
+#' * `selfing()`: discrete generations of self-fertilization. Every
+#'   generation, each individual mutates and `parents` individuals are drawn
+#'   with probability proportional to fitness; each produces its share of the
+#'   `n` offspring by selfing. With `parents = 1` (single-seed descent),
+#'   \eqn{F_t = 1 - (1 - F_0) / 2^t}{F_t = 1 - (1 - F_0) / 2^t}.
 #'
+#' Statistics are recorded, and directional or fluctuating optima move,
+#' between generations. [found_lines()] uses `sib_mating()` or `selfing()` to
+#' make many inbred lines from one population.
+#'
+#' @param selfing if `FALSE`, an individual never mates with itself.
 #' @param mates number of males each female mates with.
 #' @param offspring_per_mate number of offspring per female and male.
+#' @param pairs number of breeding pairs per generation.
+#' @param parents number of selfing parents per generation.
 #'
 #' @return An `evomod_life_cycle` object, for [evomod_model()].
 #' @examples
 #' moran()
+#' sib_mating()
+#' wright_fisher(selfing = FALSE)
 #' @name life_cycles
 NULL
 
 #' @rdname life_cycles
 #' @export
-wright_fisher <- function() structure(list(type = "wright_fisher"), class = "evomod_life_cycle")
+wright_fisher <- function(selfing = TRUE) {
+  if (!is.logical(selfing) || length(selfing) != 1 || is.na(selfing))
+    stop("`selfing` must be TRUE or FALSE", call. = FALSE)
+  structure(list(type = "wright_fisher", selfing = selfing), class = "evomod_life_cycle")
+}
+
+#' @rdname life_cycles
+#' @export
+sib_mating <- function(pairs = 1) {
+  check_count(pairs, "pairs")
+  structure(list(type = "sib_mating", pairs = as.integer(pairs)), class = "evomod_life_cycle")
+}
+
+#' @rdname life_cycles
+#' @export
+selfing <- function(parents = 1) {
+  check_count(parents, "parents")
+  structure(list(type = "selfing", parents = as.integer(parents)), class = "evomod_life_cycle")
+}
 
 #' @rdname life_cycles
 #' @export
@@ -194,6 +234,90 @@ viability_selection <- function(mates = 2, offspring_per_mate = 2) {
   structure(list(type = "viability_selection", mates = as.integer(mates),
                  offspring_per_mate = as.integer(offspring_per_mate)),
             class = "evomod_life_cycle")
+}
+
+#' Loci that control the environmental variance
+#'
+#' Adds loci whose genotype sets the environmental variance of an
+#' individual, as in models of genetic control of environmental variance
+#' (Hill & Mulder 2010) and of the evolution of environmental canalization
+#' (Wagner, Booth & Bagheri-Chaichian 1997). Pass the result to
+#' [evomod_model()] as `environment`. The phenotype becomes
+#' \deqn{z = x + \sigma_e\, s(m) \odot e, \quad e \sim N(0, I),}{z = x + env_sd * s(m) * e,  e ~ N(0, I),}
+#' where \eqn{m}{m} is the value of the variance-control loci and \eqn{s}{s} is
+#' applied trait by trait:
+#'
+#' * `scale = "exponential"`: \eqn{s = e^{m/2}}{s = exp(m / 2)}, so the
+#'   environmental variance is \eqn{\sigma_e^2 e^m}{env_sd^2 exp(m)}. Convex in
+#'   \eqn{m}{m}, so inbreeding raises the mean environmental variance even
+#'   without dominance.
+#' * `scale = "linear"`: \eqn{s = \max(0, 1 + m)}{s = max(0, 1 + m)}.
+#'
+#' Each locus has two alleles with values \eqn{a_1, a_2}{a1, a2}; it contributes
+#' \eqn{2[(1 - h) \min(a_1, a_2) + h \max(a_1, a_2)]}{2 ((1 - h) min(a1, a2) + h max(a1, a2))}
+#' to \eqn{m}{m}, with \eqn{h}{h} = `dominance` (componentwise when `per_trait`).
+#' With `h = 0.5` this is \eqn{a_1 + a_2}{a1 + a2} (additive). With `h < 0.5`
+#' alleles that raise the environmental variance are partially recessive, so
+#' inbreeding, which exposes them as homozygotes, raises it.
+#'
+#' Each allele mutates with probability `rate` per generation; a mutation
+#' replaces its value \eqn{a}{a} by \eqn{\rho a + \delta}{persistence * a + delta},
+#' with \eqn{\delta \sim N(0, \mathrm{sd}^2)}{delta ~ Normal(0, sd^2)} (per trait when `per_trait`).
+#'
+#' In the genomes ([genomes()]) the variance-control loci come after the
+#' architecture's loci: the last `2 * loci` columns. Each allele uses the first
+#' row (or the first `traits` rows when `per_trait`); the other rows stay
+#' zero. Under a genetic map the variance-control loci are placed after the
+#' architecture's loci; [linkage()] can place them anywhere. The architecture,
+#' its mutation model, [genotypic_values()], [g_decomposition()],
+#' [additive_covariance()] and [mutational_covariance()] only use the
+#' architecture's loci.
+#'
+#' @param loci number of variance-control loci.
+#' @param scale `"exponential"` or `"linear"`, see above.
+#' @param per_trait if `TRUE`, one value of \eqn{m}{m} per trait; if `FALSE`
+#'   (the default), one value that scales every trait.
+#' @param dominance dominance coefficient \eqn{h}{h} of the allele with the
+#'   larger value (0.5: additive).
+#' @param rate mutation probability per allele per generation.
+#' @param sd standard deviation of mutations.
+#' @param persistence as in [mutation()]: 1 (random walk) to 0 (house of cards).
+#' @param init_sd standard deviation of allele values in a new population.
+#' @return An `evomod_environment` object, for [evomod_model()].
+#' @references Hill, W. G., & Mulder, H. A. (2010). Genetic analysis of
+#'   environmental variation. *Genetics Research*, 92(5-6), 381-395.
+#'   \doi{10.1017/S0016672310000546}
+#'
+#'   Wagner, G. P., Booth, G., & Bagheri-Chaichian, H. (1997). A population
+#'   genetic theory of canalization. *Evolution*, 51(2), 329-347.
+#'   \doi{10.1111/j.1558-5646.1997.tb02420.x}
+#' @examples
+#' model <- evomod_model(additive(loci = 20, traits = 2), mutation(0.005, 0.1),
+#'                       env_sd = 1,
+#'                       environment = variance_control(loci = 5, rate = 0.005, sd = 0.2,
+#'                                                      dominance = 0.25))
+#' pop <- evolve(model, stabilizing(50, omega = 5), n = 100, seed = 1)
+#' environmental_variances(pop)
+#' @export
+variance_control <- function(loci, scale = c("exponential", "linear"), per_trait = FALSE,
+                             dominance = 0.5, rate, sd, persistence = 1, init_sd = 0) {
+  scale <- match.arg(scale)
+  check_count(loci, "loci")
+  if (!is.logical(per_trait) || length(per_trait) != 1 || is.na(per_trait))
+    stop("`per_trait` must be TRUE or FALSE", call. = FALSE)
+  if (!is.numeric(dominance) || length(dominance) != 1 || is.na(dominance) ||
+      dominance < 0 || dominance > 1)
+    stop("`dominance` must be a number between 0 and 1", call. = FALSE)
+  if (!is.numeric(rate) || length(rate) != 1 || is.na(rate) || rate < 0 || rate > 1)
+    stop("`rate` must be a probability", call. = FALSE)
+  for (v in list(sd, init_sd))
+    if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < 0)
+      stop("`sd` and `init_sd` must be non-negative numbers", call. = FALSE)
+  check_persistence(persistence)
+  structure(list(type = "variance_control", loci = as.integer(loci), scale = scale,
+                 per_trait = per_trait, dominance = dominance, rate = rate, sd = sd,
+                 persistence = persistence, init_sd = init_sd),
+            class = "evomod_environment")
 }
 
 #' Simulation model
@@ -213,15 +337,20 @@ viability_selection <- function(mates = 2, offspring_per_mate = 2) {
 #' @param init_sd standard deviation of allelic effects in a new population
 #'   (`y` for [binary_b()]); 0 (the default) starts every individual at the
 #'   reference genotype.
+#' @param environment `NULL` (the default: the environmental variance is the
+#'   same for every individual), or [variance_control()] loci, which make the
+#'   environmental variance depend on the genotype.
 #' @return An `evomod_model` object.
 #' @examples
 #' model <- evomod_model(additive(loci = 50, traits = 2),
 #'                       mutation(rate = 0.005, cov = 0.05), env_sd = 1)
 #' @export
 evomod_model <- function(architecture, mutation, env_sd = 0, init_sd = 0,
-                         recombination = free_recombination(), life_cycle = wright_fisher()) {
+                         recombination = free_recombination(), life_cycle = wright_fisher(),
+                         environment = NULL) {
   if (!inherits(life_cycle, "evomod_life_cycle"))
-    stop("`life_cycle` must be wright_fisher() or moran()", call. = FALSE)
+    stop("`life_cycle` must be created with wright_fisher(), moran(), viability_selection(), ",
+         "sib_mating() or selfing()", call. = FALSE)
   if (!inherits(architecture, "evomod_architecture"))
     stop("`architecture` must be created with additive(), multilinear(), ...", call. = FALSE)
   if (!inherits(mutation, "evomod_mutation"))
@@ -245,11 +374,22 @@ evomod_model <- function(architecture, mutation, env_sd = 0, init_sd = 0,
       stop("mutational `cov` must be positive definite", call. = FALSE)
     mutation$cov <- cov
   }
-  recombination <- resolve_recombination(recombination, architecture$loci)
+  env_loci <- 0L
+  if (!is.null(environment)) {
+    if (!inherits(environment, "evomod_environment"))
+      stop("`environment` must be NULL or created with variance_control()", call. = FALSE)
+    environment$k <- if (environment$per_trait) p else 1L
+    if (environment$k > architecture$state_rows)
+      stop("per_trait = TRUE needs genomes with at least one row per trait; the ",
+           architecture$type, " architecture has ", architecture$state_rows, call. = FALSE)
+    env_loci <- environment$loci
+  }
+  recombination <- resolve_recombination(recombination, architecture$loci + env_loci)
   structure(list(architecture = architecture, mutation = mutation,
                  recombination = recombination, life_cycle = life_cycle,
                  env_sd = env_sd, init_sd = init_sd, traits = p,
-                 loci = architecture$loci),
+                 loci = architecture$loci, environment = environment,
+                 env_loci = as.integer(env_loci)),
             class = "evomod_model")
 }
 
@@ -273,5 +413,10 @@ print.evomod_model <- function(x, ...) {
       else "linkage map", "\n")
   cat("  life cycle:  ", if (is.null(x$life_cycle)) "wright_fisher" else x$life_cycle$type, "\n")
   cat("  env_sd:      ", x$env_sd, "  init_sd:", x$init_sd, "\n")
+  e <- x$environment
+  if (!is.null(e))
+    cat("  variance control:", e$loci, "loci,", e$scale, "scale,",
+        if (e$per_trait) "one value per trait," else "one value for all traits,",
+        "dominance", e$dominance, "\n")
   invisible(x)
 }

@@ -45,13 +45,16 @@ evolve.evomod_model <- function(x, regimes, n, record_every = 1, seed = NULL,
   check_count(record_every, "record_every")
   if (!is.null(seed)) set.seed(seed)
   p <- x$traits
+  total_loci <- x$loci + env_loci_of(x)
   if (is.null(initial)) {
     alleles <- init_genomes(x$architecture, n, x$init_sd)
+    if (!is.null(x$environment)) alleles <- add_env_genomes(alleles, x$environment)
   } else {
     alleles <- initial
     if (!is.numeric(alleles) || length(dim(alleles)) != 3 ||
-        !identical(as.integer(dim(alleles)), c(x$architecture$state_rows, 2L * x$loci, as.integer(n))))
-      stop("`initial` must be a ", x$architecture$state_rows, " x ", 2 * x$loci, " x ", n,
+        !identical(as.integer(dim(alleles)),
+                   c(x$architecture$state_rows, 2L * total_loci, as.integer(n))))
+      stop("`initial` must be a ", x$architecture$state_rows, " x ", 2 * total_loci, " x ", n,
            " array", call. = FALSE)
     storage.mode(alleles) <- "double"
   }
@@ -77,8 +80,9 @@ run_regimes <- function(pop, regimes, record_start) {
   model <- pop$model
   resolved <- resolve_regimes(regimes, model$traits, pop$theta)
   z <- if (is.null(pop$z)) matrix(0, 0, 0) else pop$z
+  environment <- if (is.null(model$environment)) list(type = "none") else model$environment
   out <- evolve_cpp(pop$alleles, model$traits, z, model$architecture, model$mutation,
-                    model$recombination, model$env_sd,
+                    model$recombination, model$env_sd, environment,
                     resolved, life_cycle_of(model), pop$generation, pop$record_every,
                     record_start)
   pop$alleles <- out$alleles
@@ -96,6 +100,22 @@ run_regimes <- function(pop, regimes, record_start) {
 
 life_cycle_of <- function(model) if (is.null(model$life_cycle)) wright_fisher() else model$life_cycle
 
+env_loci_of <- function(model) if (is.null(model$env_loci)) 0L else model$env_loci
+
+# Appends the variance-control alleles (the last 2 * loci columns) to genomes:
+# the first k rows Normal(0, init_sd), the other rows zero.
+add_env_genomes <- function(alleles, environment) {
+  d <- dim(alleles)
+  cols <- 2L * environment$loci
+  env <- array(0, c(d[1], cols, d[3]))
+  env[seq_len(environment$k), , ] <-
+    stats::rnorm(environment$k * cols * d[3], 0, environment$init_sd)
+  out <- array(0, c(d[1], d[2] + cols, d[3]))
+  out[, seq_len(d[2]), ] <- alleles
+  out[, d[2] + seq_len(cols), ] <- env
+  out
+}
+
 append_records <- function(old, new) {
   new$generation <- as.integer(new$generation)
   if (is.null(old)) return(new)
@@ -112,6 +132,9 @@ append_records <- function(old, new) {
               G = bind3(old$G, new$G), P = bind3(old$P, new$P),
        mean_fitness = c(old$mean_fitness, new$mean_fitness))
   if (!is.null(old$G_genic) && !is.null(new$G_genic)) out$G_genic <- bind3(old$G_genic, new$G_genic)
+  # statistics added in 0.3.0; populations from earlier versions lack them
+  for (f in c("mean_ve", "homozygosity", "mean_m", "var_m"))
+    if (!is.null(old[[f]]) && !is.null(new[[f]])) out[[f]] <- cbind(old[[f]], new[[f]])
   out
 }
 

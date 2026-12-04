@@ -10,8 +10,9 @@ multilinear epistatic (one tensor shared by all pairs of loci, or one per
 pair), a binary ontogenetic matrix (Melo & Marroig 2015) or a contribution
 matrix (do O & Whitlock 2023); mutation can be a random walk or house of
 cards; loci can be unlinked or on a genetic map; populations can have
-discrete generations, overlapping generations or separate sexes with
-viability selection; and the optimum can be stable, move steadily or
+discrete generations, overlapping generations, separate sexes with
+viability selection, full-sib mating or selfing; the environmental variance
+can be under genetic control; and the optimum can be stable, move steadily or
 fluctuate. The analysis tools split G into its pleiotropic and linkage
 disequilibrium parts and its additive and epistatic parts, and measure the
 mutational covariance matrix M. The simulation engine is written in C++
@@ -187,12 +188,25 @@ to get them locally.
   `local_effects()` gives each locus's effect in the background of the rest
   of the genome.
 * **Phenotypes**: $z = x + e$, $e \sim N(0, \sigma_e^2 I)$ with $\sigma_e$ = `env_sd`.
+  With `evomod_model(..., environment = variance_control())`, extra loci set
+  the scale of the environmental effect: $z = x + \sigma_e\, s(m) \odot e$,
+  where $m$ is the value of the variance-control loci and $s(m) = e^{m/2}$
+  (environmental variance $\sigma_e^2 e^m$) or $\max(0, 1 + m)$. A locus with
+  alleles $a_1, a_2$ adds $2[(1 - h)\min(a_1, a_2) + h\max(a_1, a_2)]$ to $m$,
+  so dominance $h < 0.5$ makes alleles that raise the variance partially
+  recessive (Hill & Mulder 2010; Wagner, Booth & Bagheri-Chaichian 1997).
+  `environmental_variances()` and `canalizer_values()` read the results.
 * **Life cycle**: discrete generations (`wright_fisher()`, the default) or
   overlapping generations (`moran()`: a generation is $n$ birth-death events,
   each replacing a random individual by the offspring of two parents drawn
   in proportion to fitness), or the life cycle of Jones et al.
   (`viability_selection()`: separate sexes, females mating with several
   males, viability selection on zygotes); `evomod_model(..., life_cycle = moran())`.
+  For inbreeding, `sib_mating()` (full-sib mating) and `selfing()`;
+  `wright_fisher(selfing = FALSE)` forbids self-fertilization.
+* **Inbred lines**: `found_lines()` samples founders from a population and
+  runs many lines under a new life cycle; `line_summary()` gives the
+  variances within and among lines, and `homozygosity()` tracks inbreeding.
 * **Mutation**: each allele mutates with probability `rate` per generation
   (`mutation()` adds a multivariate normal vector with covariance `cov`;
   `binary_b_mutation()` and `contribution_mutation()` have their own rates
@@ -232,6 +246,7 @@ The engine is a set of C++ components declared in `src/evomod.h`:
 | `Mutation` | changes allelic effects | `GaussianMutation`, `BinaryBMutation`, `ContributionMutation` |
 | `Fitness` | phenotypes → log fitness | `GaussianFitness` |
 | `Recombination` | parents → offspring genome | `FreeRecombination`, `LinkageMap` |
+| `Environment` | genome → scale of the environmental effect | `VarianceControl` |
 
 Regimes and life cycles are handled in the generation loop
 (`evolve_cpp()` in `src/simulate.cpp`).

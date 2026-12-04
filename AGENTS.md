@@ -31,7 +31,8 @@ model <- evomod_model(
   env_sd = 0.8,
   init_sd = 0.1,
   recombination = free_recombination(),           # default
-  life_cycle = wright_fisher())                   # default
+  life_cycle = wright_fisher(),                   # default
+  environment = NULL)                             # default: the same env_sd for all
 pop <- evolve(model, n = 1000, record_every = 50, seed = 1,
               regimes = list(drift(500),
                              stabilizing(2000, omega = 10),
@@ -43,6 +44,8 @@ Read results with `trait_means()`, `variances()`, `g_matrices()`,
 `p_matrices()`, `mean_fitness()`, `plot(pop)`. Analyse with `avg_corr()`,
 `autonomy()`, `mean_autonomy()`, `eigen_variance()`, `g_decomposition()`,
 `additive_covariance()`, `mutational_covariance()`, `local_effects()`.
+With variance-control loci, also `environmental_variances()`,
+`homozygosity()` and `canalizer_values()`.
 
 ### Components (pick one of each)
 
@@ -51,7 +54,8 @@ Read results with `trait_means()`, `variances()`, `g_matrices()`,
 | Architecture | `additive()`, `binary_b()`, `multilinear()` (shared tensor from `random_epsilon()`, or one tensor per pair of loci from `pairwise_epsilon()`), `contribution_matrix()` |
 | Mutation | `mutation()` / `hoc_mutation()` for additive and multilinear; `pleiotropic_mutation()` (size and direction of effect vectors mutate at separate rates) for the same architectures; `binary_b_mutation()` for `binary_b()`; `contribution_mutation()` for `contribution_matrix()` (the model checks the match) |
 | Recombination | `free_recombination()`, `genetic_map(chromosomes, length)`, `linkage(rates)` |
-| Life cycle | `wright_fisher()` (discrete generations), `moran()` (overlapping), `viability_selection()` (sexes, viability selection; Jones et al.) |
+| Life cycle | `wright_fisher()` (discrete generations; `selfing = FALSE` forbids selfing), `moran()` (overlapping), `viability_selection()` (sexes, viability selection; Jones et al.), `sib_mating()`, `selfing()` (inbreeding) |
+| Environment | `NULL` (default), or `variance_control()`: loci that set the environmental variance (exponential or linear scale, dominance, per trait or shared) |
 | Regimes | `drift()`, `stabilizing()`, `directional()`, `fluctuating()` |
 
 ### Conventions that are easy to get wrong
@@ -67,7 +71,8 @@ Read results with `trait_means()`, `variances()`, `g_matrices()`,
   (`genomes(pop)`); alleles `2l - 1` and `2l` are the paternal and maternal
   copies of locus `l`. Rows are the effect vector (one per trait), except for
   `binary_b()` (`y`, then the column of `B`) and `contribution_matrix()` (one
-  scalar).
+  scalar). Variance-control loci come last (the final `2 * loci` columns)
+  and use the first row, or the first `traits` rows when `per_trait = TRUE`.
 - **The optimum carries over** between regimes and between `evolve()` calls;
   a regime resets it only when given `theta`. `directional()` moves it before
   selection in every generation; `fluctuating()` jumps after every `every`
@@ -86,6 +91,17 @@ Read results with `trait_means()`, `variances()`, `g_matrices()`,
 - **Binary B mutation:** `b_mutation = "flip"` (default) always changes a
   mutated entry; `"random"` reproduces the original C code of Melo & Marroig
   (2015), where entries changed at half the nominal rate.
+
+### Inbred lines
+
+`found_lines(pop, lines, size, regimes, life_cycle = sib_mating())` samples
+`size` founders per line from `pop` and evolves each line on its own seed
+(results do not depend on `cores`). `line_summary()` gives, per generation,
+the mean within-line variances (`P_within`, `G_within`, `Ve_within`), the
+variance among line means and the mean homozygosity. With continuous allelic
+effects, alleles are identical only by descent, so homozygosity tracks the
+inbreeding coefficient F when the base population has distinct alleles
+(`init_sd > 0` in the model and in `variance_control()`).
 
 ### Reproducibility
 

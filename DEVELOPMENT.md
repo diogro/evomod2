@@ -8,13 +8,13 @@ layout, optimum carry-over) apply to new code too.
 ## Layout
 
 - `src/evomod.h`: the C++ component interfaces (`Architecture`, `Mutation`,
-  `Fitness`, `Recombination`) and their implementations; `src/components.cpp`
+  `Fitness`, `Recombination`, `Environment`) and their implementations; `src/components.cpp`
   builds components from the R lists (`make_*()` factories);
   `src/simulate.cpp` has the generation loop (`evolve_cpp`) and C++ helpers
   exported to R.
 - `R/`: constructors (`architecture.R`, `model.R`, `regimes.R`,
-  `recombination.R`), `evolve.R`, accessors and analysis (`accessors.R`,
-  `statistics.R`), `plot.R`.
+  `recombination.R`), `evolve.R`, `lines.R` (inbred lines), accessors and
+  analysis (`accessors.R`, `statistics.R`), `plot.R`.
 - `tests/testthat/`: unit tests; `validation/`: cross-checks against
   independent implementations (EvoMod.jl, the original C code), not run in CI.
 - `inst/examples/`: command-line experiments; `inst/extdata/`: stored
@@ -37,8 +37,14 @@ this order:
    - Moran: `n` events; each replaces a random individual by an offspring of
      two parents drawn from a Fenwick tree of fitnesses, the offspring then
      mutates, and only its fitness is updated;
+   - `sib_mating()`: every genome mutates, `pairs` pairs of distinct parents
+     are drawn, and offspring `i` comes from pair `i % pairs`; `selfing()`:
+     `parents` individuals are drawn and offspring `i` is a selfed offspring
+     of parent `i % parents`; `wright_fisher(selfing = FALSE)` redraws a dam
+     equal to her sire;
 4. genotypic values (`Architecture::genotypic_value`) and phenotypes
-   (`x + Normal(0, env_sd)`) are computed;
+   (`x + env_sd * s % Normal(0, 1)`, with `s = 1` without an `Environment`)
+   are computed;
 5. statistics are recorded when `generation % record_every == 0`.
 
 The optimum carries over between regimes; a regime resets it only when the
@@ -62,6 +68,29 @@ user gives `theta` (`reset_theta`).
   one of the sire's alleles at locus `l` (0-based), column `2l + 1` one of
   the dam's.
 - `Fitness`: `log_fitness(Z)` for a traits x individuals matrix.
+- `Environment` (optional, `nullptr` when the model has none):
+  `value(env_alleles)` (the variance-control value `m`), `scale(env_alleles,
+  traits)` (the scale `s` of the environmental effect, one per trait) and
+  `mutate(env_alleles)`. `VarianceControl` is the only implementation.
+
+### Genome layout and the `Engine`
+
+A genome is a `state_rows x 2 * (loci + env_loci)` matrix: the
+architecture's alleles first, then the variance-control alleles. The
+generation loop never hands a component the whole genome. The `Engine`
+struct in `src/simulate.cpp` makes non-copying Armadillo aliases
+(`arma::mat(ptr, rows, cols, false, true)`) of the first `2 * loci` columns
+for the `Architecture` and `Mutation`, and of the last `2 * env_loci`
+columns for the `Environment`, so existing components need no change.
+`Recombination` sees all loci. In R, `trait_genomes()` and
+`architecture_columns()` drop the variance-control columns before calling
+architecture helpers.
+
+Models without an `Environment` must draw random numbers in exactly the same
+order as 0.2.0: `tests/testthat/test-reference.R` compares seeded runs with
+`reference-0.2.0.rds` using `expect_identical()`. Keep that test passing; if
+a change is meant to alter old results, say so in NEWS and regenerate the
+file as `reference-runs.R` explains.
 
 ## Random numbers
 

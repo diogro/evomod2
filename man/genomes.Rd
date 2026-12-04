@@ -27,7 +27,8 @@ local_effects(x, alleles = genome_of(x, individual), individual = 1)
 \item \code{genomes()}: genomes of the current population, an array
 \verb{rows x alleles x individuals} (alleles \verb{2l - 1} and \verb{2l} are locus \code{l}).
 Rows are the allelic effect vector (one per trait), or, for \code{\link[=binary_b]{binary_b()}},
-\code{y} followed by the column of \code{B}.
+\code{y} followed by the column of \code{B}. With \code{\link[=variance_control]{variance_control()}} loci, their
+alleles are the last \code{2 * loci} columns.
 \item \code{genotypic_values()}: genotypic values of genomes under an architecture
 (traits x individuals).
 \item \code{local_effects()}: effect of each locus of one genome in the background of

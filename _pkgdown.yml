@@ -50,14 +50,17 @@ reference:
   - pleiotropic_mutation
   - recombination
   - life_cycles
+  - variance_control
 - title: Selection regimes and simulation
   contents:
   - regimes
   - evolve
+  - found_lines
   - plot.evomod_population
 - title: Recorded statistics and genomes
   contents:
   - statistics
+  - environmental_statistics
   - genomes
 - title: Analysis
   desc: G matrix decomposition, mutational covariance and matrix statistics.

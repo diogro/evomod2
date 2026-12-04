@@ -251,11 +251,54 @@ private:
   void gamete(const arma::mat& parent, arma::mat& kid, arma::uword slot) const;
 };
 
+// ---- Environmental variance -----------------------------------------------
+
+// Loci that control the environmental variance. Their alleles are the genome
+// columns after the architecture's alleles (the architecture and its mutation
+// model never see them); each allele uses the first k rows of the genome
+// matrix and leaves the others at zero. The environmental effect on each
+// trait is multiplied by a scale computed from the value m of these loci.
+class Environment {
+public:
+  virtual ~Environment() {}
+  // value m of the variance-control loci (k entries) of one genome's
+  // variance-control columns
+  virtual arma::vec value(const arma::mat& env_alleles) const = 0;
+  // scale of the environmental effect on each of `traits` traits
+  virtual arma::vec scale(const arma::mat& env_alleles, arma::uword traits) const = 0;
+  // one generation of mutation at the variance-control loci
+  virtual void mutate(arma::mat& env_alleles) const = 0;
+};
+
+// Variance control. With allele values a1 and a2 (componentwise), a locus
+// contributes 2 ((1 - h) min(a1, a2) + h max(a1, a2)), which is a1 + a2 when
+// h = 0.5 (h < 0.5: alleles that raise m are partially recessive); m is the
+// sum over loci. The scale is s = exp(m / 2) (exponential: the environmental
+// variance is env_sd^2 exp(m)) or max(0, 1 + m) (linear); with k = 1 the same
+// s applies to every trait. Each allele mutates with probability `rate`,
+// a <- persistence * a + Normal(0, sd^2 I_k).
+class VarianceControl : public Environment {
+public:
+  VarianceControl(arma::uword k, bool exponential, double dominance, double rate, double sd,
+                  double persistence)
+    : k_(k), exponential_(exponential), h_(dominance), rate_(rate), sd_(sd),
+      persistence_(persistence) {}
+  arma::vec value(const arma::mat& env_alleles) const override;
+  arma::vec scale(const arma::mat& env_alleles, arma::uword traits) const override;
+  void mutate(arma::mat& env_alleles) const override;
+private:
+  arma::uword k_;
+  bool exponential_;
+  double h_, rate_, sd_, persistence_;
+};
+
 // ---- Factories: R lists -> components -------------------------------------
 
 std::unique_ptr<Architecture> make_architecture(const Rcpp::List& spec);
 std::unique_ptr<Mutation> make_mutation(const Rcpp::List& spec);
 std::unique_ptr<Recombination> make_recombination(const Rcpp::List& spec);
+// nullptr for a list with type "none" (no variance-control loci)
+std::unique_ptr<Environment> make_environment(const Rcpp::List& spec);
 
 // ---- Random numbers (R's generator, so set.seed() applies) ----------------
 

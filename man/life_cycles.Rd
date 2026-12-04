@@ -3,17 +3,29 @@
 \name{life_cycles}
 \alias{life_cycles}
 \alias{wright_fisher}
+\alias{sib_mating}
+\alias{selfing}
 \alias{moran}
 \alias{viability_selection}
 \title{Life cycles}
 \usage{
-wright_fisher()
+wright_fisher(selfing = TRUE)
+
+sib_mating(pairs = 1)
+
+selfing(parents = 1)
 
 moran()
 
 viability_selection(mates = 2, offspring_per_mate = 2)
 }
 \arguments{
+\item{selfing}{if \code{FALSE}, an individual never mates with itself.}
+
+\item{pairs}{number of breeding pairs per generation.}
+
+\item{parents}{number of selfing parents per generation.}
+
 \item{mates}{number of males each female mates with.}
 
 \item{offspring_per_mate}{number of offspring per female and male.}
@@ -26,6 +38,9 @@ An \code{evomod_life_cycle} object, for \code{\link[=evomod_model]{evomod_model(
 \item \code{wright_fisher()} (the default): discrete generations. Every generation,
 each individual mutates and the whole population is replaced by \code{n}
 offspring of parents drawn with probability proportional to fitness.
+Sire and dam are drawn independently, so an individual can mate with
+itself (probability about \code{1/n}); with \code{selfing = FALSE} the dam is
+always a different individual.
 \item \code{moran()}: overlapping generations. A generation is \code{n} birth-death
 events; at each event a random individual dies and is replaced by the
 offspring of two parents drawn with probability proportional to fitness
@@ -46,11 +61,26 @@ adults are drawn at random from the survivors (if fewer than \code{n} survive,
 survivors are resampled to keep \code{n}). \code{n} must be even. With the defaults
 (2 mates, 2 offspring each), the effective population size is about \code{n},
 as with \code{wright_fisher()}.
+\item \code{sib_mating()}: discrete generations of full-sib mating, the usual way
+of making inbred lines. Every generation, each individual mutates and
+\code{pairs} pairs of distinct parents are drawn with probability proportional
+to fitness; the \code{n} offspring are shared among the pairs (offspring \code{i}
+comes from pair \code{i} modulo \code{pairs}). With \code{pairs = 1} all members of a
+generation are full sibs, and the inbreeding coefficient follows
+\eqn{F_t = (1 + 2 F_{t-1} + F_{t-2}) / 4}{F_t = (1 + 2 F_(t-1) + F_(t-2)) / 4}.
+\item \code{selfing()}: discrete generations of self-fertilization. Every
+generation, each individual mutates and \code{parents} individuals are drawn
+with probability proportional to fitness; each produces its share of the
+\code{n} offspring by selfing. With \code{parents = 1} (single-seed descent),
+\eqn{F_t = 1 - (1 - F_0) / 2^t}{F_t = 1 - (1 - F_0) / 2^t}.
 }
 
 Statistics are recorded, and directional or fluctuating optima move,
-between generations.
+between generations. \code{\link[=found_lines]{found_lines()}} uses \code{sib_mating()} or \code{selfing()} to
+make many inbred lines from one population.
 }
 \examples{
 moran()
+sib_mating()
+wright_fisher(selfing = FALSE)
 }

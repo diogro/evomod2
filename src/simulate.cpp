@@ -24,9 +24,16 @@ arma::uvec sample_weighted(const arma::vec& w, arma::uword n) {
 // linkage disequilibrium or departures from Hardy-Weinberg. Population moments,
 // scaled by n / (n - 1) like arma::cov. Empty if the architecture is not a
 // sum of allele effects.
-arma::mat genic_covariance(const Architecture& arch, const arma::cube& alleles) {
-  arma::uword n = alleles.n_slices, n_alleles = alleles.n_cols, loci = n_alleles / 2;
-  arma::mat E = arch.allele_effects(alleles.slice(0));
+// Only the first `trait_cols` columns of each genome (the architecture's
+// alleles) are used.
+arma::mat genic_covariance(const Architecture& arch, const arma::cube& alleles,
+                           arma::uword trait_cols) {
+  arma::uword n = alleles.n_slices, n_alleles = trait_cols, loci = n_alleles / 2;
+  auto trait_part = [&](arma::uword i) {
+    return arma::mat(const_cast<double*>(alleles.slice_memptr(i)), alleles.n_rows, trait_cols,
+                     false, true);
+  };
+  arma::mat E = arch.allele_effects(trait_part(0));
   if (E.n_elem == 0) return arma::mat();
   arma::uword p = E.n_rows;
   // per locus: sums and cross-products of allele effects, pooled over both
@@ -34,7 +41,7 @@ arma::mat genic_covariance(const Architecture& arch, const arma::cube& alleles) 
   arma::mat sums(p, loci, arma::fill::zeros);
   arma::cube cross(p, p, loci, arma::fill::zeros);
   for (arma::uword i = 0; i < n; ++i) {
-    if (i > 0) E = arch.allele_effects(alleles.slice(i));
+    if (i > 0) E = arch.allele_effects(trait_part(i));
     for (arma::uword a = 0; a < n_alleles; ++a) {
       arma::uword l = a / 2;
       const double* e = E.colptr(a);
@@ -113,14 +120,81 @@ struct Fenwick {
   }
 };
 
+// The model's components acting on whole genomes. Genome columns
+// 0 .. trait_cols - 1 are the architecture's alleles; with an environment
+// component, the columns after them are the variance-control alleles. The
+// architecture and the mutation model only see their own columns (an alias,
+// not a copy, of the genome's memory), so they work as without variance
+// control. Without an environment component every call is exactly as before.
+struct Engine {
+  const Architecture& arch;
+  const Mutation& mut;
+  const Environment* env;
+  arma::uword p, trait_cols;
+  double env_sd;
+
+  static arma::mat columns(const arma::mat& g, arma::uword first, arma::uword count) {
+    return arma::mat(const_cast<double*>(g.colptr(first)), g.n_rows, count, false, true);
+  }
+
+  void mutate(arma::mat& g) const {
+    if (!env) { mut.mutate(g); return; }
+    arma::mat traits(g.colptr(0), g.n_rows, trait_cols, false, true);
+    mut.mutate(traits);
+    arma::mat vc(g.colptr(trait_cols), g.n_rows, g.n_cols - trait_cols, false, true);
+    env->mutate(vc);
+  }
+
+  arma::vec genotypic_value(const arma::mat& g) const {
+    if (!env) return arch.genotypic_value(g);
+    return arch.genotypic_value(columns(g, 0, trait_cols));
+  }
+
+  // per-trait scale of the environmental effect (ones without variance control)
+  arma::vec env_scale(const arma::mat& g) const {
+    if (!env) return arma::ones<arma::vec>(p);
+    return env->scale(columns(g, trait_cols, g.n_cols - trait_cols), p);
+  }
+
+  arma::vec env_value(const arma::mat& g) const {
+    return env->value(columns(g, trait_cols, g.n_cols - trait_cols));
+  }
+
+  // phenotype of a genome with genotypic value x: x + env_sd * s * Normal(0, I)
+  arma::vec phenotype(const arma::vec& x, const arma::mat& g) const {
+    if (!env) return x + env_sd * rnorm_vec(p);
+    arma::vec s = env_scale(g);
+    return x + env_sd * (s % rnorm_vec(p));
+  }
+};
+
+// Fraction of loci, in columns [first, first + count), whose two alleles are
+// identical, over all individuals; NA if there are no such loci.
+double fraction_homozygous(const arma::cube& alleles, arma::uword first, arma::uword count) {
+  arma::uword loci = count / 2;
+  if (loci == 0) return NA_REAL;
+  arma::uword rows = alleles.n_rows, same = 0;
+  for (arma::uword i = 0; i < alleles.n_slices; ++i) {
+    const arma::mat& g = alleles.slice(i);
+    for (arma::uword l = 0; l < loci; ++l) {
+      const double* a1 = g.colptr(first + 2 * l);
+      const double* a2 = g.colptr(first + 2 * l + 1);
+      bool equal = true;
+      for (arma::uword r = 0; r < rows && equal; ++r) equal = a1[r] == a2[r];
+      same += equal;
+    }
+  }
+  return static_cast<double>(same) / (static_cast<double>(loci) * alleles.n_slices);
+}
+
 struct Records {
   std::vector<int> generation;
-  std::vector<arma::vec> theta, mean_x, mean_z;
+  std::vector<arma::vec> theta, mean_x, mean_z, mean_ve, homozygosity, mean_m, var_m;
   std::vector<double> mean_fitness;
   std::vector<arma::mat> G, P, G_genic;
 
   void add(int gen, const arma::vec& th, const arma::mat& X, const arma::mat& Z,
-           const Architecture& arch, const arma::cube& alleles, double w) {
+           const Engine& eng, const arma::cube& alleles, double w) {
     generation.push_back(gen);
     mean_fitness.push_back(w);
     theta.push_back(th);
@@ -128,19 +202,38 @@ struct Records {
     mean_z.push_back(arma::mean(Z, 1));
     G.push_back(arma::cov(X.t()));
     P.push_back(arma::cov(Z.t()));
-    G_genic.push_back(genic_covariance(arch, alleles));
+    G_genic.push_back(genic_covariance(eng.arch, alleles, eng.trait_cols));
+    arma::uword n = alleles.n_slices, cols = alleles.n_cols;
+    // mean environmental variance per trait: env_sd^2 times the mean of s^2
+    arma::vec ve(eng.p, arma::fill::zeros);
+    for (arma::uword i = 0; i < n; ++i) ve += arma::square(eng.env_scale(alleles.slice(i)));
+    mean_ve.push_back(eng.env_sd * eng.env_sd * ve / static_cast<double>(n));
+    homozygosity.push_back(arma::vec{fraction_homozygous(alleles, 0, eng.trait_cols),
+                                     fraction_homozygous(alleles, eng.trait_cols,
+                                                         cols - eng.trait_cols)});
+    if (eng.env) {
+      arma::mat M(eng.env_value(alleles.slice(0)).n_elem, n);
+      for (arma::uword i = 0; i < n; ++i) M.col(i) = eng.env_value(alleles.slice(i));
+      mean_m.push_back(arma::mean(M, 1));
+      var_m.push_back(n > 1 ? arma::vec(arma::var(M, 0, 1)) : arma::vec(M.n_rows, arma::fill::zeros));
+    }
   }
 
   Rcpp::List to_list(arma::uword p) const {
     arma::uword r = generation.size();
-    arma::mat th(p, r), mx(p, r), mz(p, r);
+    arma::mat th(p, r), mx(p, r), mz(p, r), ve(p, r), hom(2, r);
     arma::cube g(p, p, r), pp(p, p, r);
     bool has_genic = r > 0 && G_genic[0].n_elem > 0;
     arma::cube gg(has_genic ? p : 0, has_genic ? p : 0, has_genic ? r : 0);
+    bool has_m = !mean_m.empty();
+    arma::uword k = has_m ? mean_m[0].n_elem : 0;
+    arma::mat mm(k, has_m ? r : 0), vm(k, has_m ? r : 0);
     for (arma::uword i = 0; i < r; ++i) {
       th.col(i) = theta[i]; mx.col(i) = mean_x[i]; mz.col(i) = mean_z[i];
       g.slice(i) = G[i]; pp.slice(i) = P[i];
+      ve.col(i) = mean_ve[i]; hom.col(i) = homozygosity[i];
       if (has_genic) gg.slice(i) = G_genic[i];
+      if (has_m) { mm.col(i) = mean_m[i]; vm.col(i) = var_m[i]; }
     }
     Rcpp::List out = Rcpp::List::create(
       Rcpp::Named("generation") = generation, Rcpp::Named("theta") = th,
@@ -148,16 +241,33 @@ struct Records {
       Rcpp::Named("G") = g, Rcpp::Named("P") = pp,
       Rcpp::Named("mean_fitness") = mean_fitness);
     if (has_genic) out["G_genic"] = gg;
+    out["mean_ve"] = ve;
+    out["homozygosity"] = hom;
+    if (has_m) {
+      out["mean_m"] = mm;
+      out["var_m"] = vm;
+    }
     return out;
   }
 };
 
-void phenotypes(const Architecture& arch, double env_sd, const arma::cube& alleles,
-                arma::mat& X, arma::mat& Z) {
+void phenotypes(const Engine& eng, const arma::cube& alleles, arma::mat& X, arma::mat& Z) {
   for (arma::uword i = 0; i < alleles.n_slices; ++i) {
-    X.col(i) = arch.genotypic_value(alleles.slice(i));
-    Z.col(i) = X.col(i) + env_sd * rnorm_vec(X.n_rows);
+    X.col(i) = eng.genotypic_value(alleles.slice(i));
+    Z.col(i) = eng.phenotype(X.col(i), alleles.slice(i));
   }
+}
+
+// An index drawn with probability proportional to `w`, other than `exclude`
+// (uniformly among the others if they all have weight zero).
+arma::uword sample_other(const arma::vec& w, arma::uword exclude) {
+  arma::vec v = w;
+  v[exclude] = 0;
+  if (arma::accu(v) <= 0) {
+    v.ones();
+    v[exclude] = 0;
+  }
+  return sample_weighted(v, 1)[0];
 }
 
 }  // namespace
@@ -173,23 +283,29 @@ void phenotypes(const Architecture& arch, double env_sd, const arma::cube& allel
 // step (jump size per trait), block (0-based block of each trait; traits of a
 // block jump together) and lower, upper (bounds; a jump that would leave
 // them is not taken).
+// environment: list(type = "none"), or the variance-control loci, whose
+// alleles are the last 2 * environment$loci columns of each genome.
 // Moments are recorded after every generation that is a multiple of
 // record_every, and for the starting state if record_start is true.
 // [[Rcpp::export]]
 Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List architecture,
                       Rcpp::List mutation, Rcpp::List recombination, double env_sd,
-                      Rcpp::List regimes, Rcpp::List life_cycle,
+                      Rcpp::List environment, Rcpp::List regimes, Rcpp::List life_cycle,
                       int generation, int record_every, bool record_start) {
   std::unique_ptr<Architecture> arch = make_architecture(architecture);
   std::unique_ptr<Mutation> mut = make_mutation(mutation);
   std::unique_ptr<Recombination> recomb = make_recombination(recombination);
+  std::unique_ptr<Environment> env = make_environment(environment);
 
   arma::uword p = traits, n_alleles = alleles.n_cols, n = alleles.n_slices;
+  arma::uword env_cols = env ? 2 * Rcpp::as<arma::uword>(environment["loci"]) : 0;
+  if (env_cols >= n_alleles) Rcpp::stop("genomes have no columns for the architecture");
+  Engine eng{*arch, *mut, env.get(), p, n_alleles - env_cols, env_sd};
+
   arma::mat X(p, n), Z(p, n);
-  for (arma::uword i = 0; i < n; ++i) X.col(i) = arch->genotypic_value(alleles.slice(i));
+  for (arma::uword i = 0; i < n; ++i) X.col(i) = eng.genotypic_value(alleles.slice(i));
   if (z.n_elem == 0) {
-    Z = X;
-    for (arma::uword i = 0; i < n; ++i) Z.col(i) += env_sd * rnorm_vec(p);
+    for (arma::uword i = 0; i < n; ++i) Z.col(i) = eng.phenotype(X.col(i), alleles.slice(i));
   } else {
     Z = z;
   }
@@ -203,13 +319,21 @@ Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List ar
   };
   if (record_start) {
     Rcpp::List r0 = regimes[0];
-    rec.add(generation, theta, X, Z, *arch, alleles,
+    rec.add(generation, theta, X, Z, eng, alleles,
             mean_fitness(Rcpp::as<bool>(r0["selective"]), Rcpp::as<arma::mat>(r0["omega"])));
   }
 
   std::string cycle = Rcpp::as<std::string>(life_cycle["type"]);
-  bool moran = cycle == "moran", viability = cycle == "viability_selection";
-  if (!moran && !viability && cycle != "wright_fisher") Rcpp::stop("unknown life cycle: " + cycle);
+  bool moran = cycle == "moran", viability = cycle == "viability_selection",
+       sibs = cycle == "sib_mating", selfing = cycle == "selfing";
+  if (!moran && !viability && !sibs && !selfing && cycle != "wright_fisher")
+    Rcpp::stop("unknown life cycle: " + cycle);
+  // wright_fisher(selfing = FALSE): a dam is never her own sire
+  bool no_selfing = cycle == "wright_fisher" && life_cycle.containsElementNamed("selfing") &&
+    !Rcpp::as<bool>(life_cycle["selfing"]);
+  arma::uword pairs = sibs ? Rcpp::as<arma::uword>(life_cycle["pairs"]) : 0;
+  arma::uword parents = selfing ? Rcpp::as<arma::uword>(life_cycle["parents"]) : 0;
+  if ((sibs || no_selfing) && n < 2) Rcpp::stop("this life cycle needs at least 2 individuals");
   arma::cube offspring(moran ? 0 : alleles.n_rows, moran ? 0 : n_alleles, moran ? 0 : n);
   // viability selection: n / 2 females (the first half of the population) each
   // mate with `mates` random males and have `per_mate` offspring with each
@@ -271,9 +395,9 @@ Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List ar
               static_cast<arma::uword>(R::unif_rand() * (n - females)), n - females - 1);
             for (arma::uword o = 0; o < per_mate; ++o, ++k) {
               recomb->offspring(alleles.slice(male), alleles.slice(f), zyg.slice(k));
-              mut->mutate(zyg.slice(k));
-              zyg_x.col(k) = arch->genotypic_value(zyg.slice(k));
-              zyg_z.col(k) = zyg_x.col(k) + env_sd * rnorm_vec(p);
+              eng.mutate(zyg.slice(k));
+              zyg_x.col(k) = eng.genotypic_value(zyg.slice(k));
+              zyg_z.col(k) = eng.phenotype(zyg_x.col(k), zyg.slice(k));
               double w = selective ?
                 std::exp(fitness.log_fitness(arma::mat(zyg_z.col(k)))[0]) : 1.0;
               if (R::unif_rand() < w) survivors.push_back(k);
@@ -303,26 +427,49 @@ Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List ar
           arma::uword dead = std::min(static_cast<arma::uword>(R::unif_rand() * n), n - 1);
           arma::uword sire = weights.sample(), dame = weights.sample();
           recomb->offspring(alleles.slice(sire), alleles.slice(dame), kid);
-          mut->mutate(kid);
+          eng.mutate(kid);
           alleles.slice(dead) = kid;
-          X.col(dead) = arch->genotypic_value(kid);
-          Z.col(dead) = X.col(dead) + env_sd * rnorm_vec(p);
+          X.col(dead) = eng.genotypic_value(kid);
+          Z.col(dead) = eng.phenotype(X.col(dead), kid);
           double w_new = selective ?
             std::exp(fitness.log_fitness(arma::mat(Z.col(dead)))[0] - shift) : 1.0;
           weights.add(dead, w_new - w[dead]);
           w[dead] = w_new;
         }
       } else {
-        for (arma::uword i = 0; i < n; ++i) mut->mutate(alleles.slice(i));
-        arma::uvec sires = sample_weighted(w, n), dames = sample_weighted(w, n);
-        for (arma::uword i = 0; i < n; ++i)
-          recomb->offspring(alleles.slice(sires[i]), alleles.slice(dames[i]), offspring.slice(i));
+        // discrete generations: every individual mutates, then the parents
+        // of the n offspring are drawn in proportion to fitness
+        for (arma::uword i = 0; i < n; ++i) eng.mutate(alleles.slice(i));
+        if (sibs) {
+          // `pairs` sire-dam pairs of distinct individuals; offspring i comes
+          // from pair i mod pairs, so with one pair all offspring are full sibs
+          arma::uvec sires = sample_weighted(w, pairs), dames(pairs);
+          for (arma::uword k = 0; k < pairs; ++k) dames[k] = sample_other(w, sires[k]);
+          for (arma::uword i = 0; i < n; ++i)
+            recomb->offspring(alleles.slice(sires[i % pairs]), alleles.slice(dames[i % pairs]),
+                              offspring.slice(i));
+        } else if (selfing) {
+          // `parents` individuals, each selfed; offspring i comes from parent
+          // i mod parents
+          arma::uvec selfers = sample_weighted(w, parents);
+          for (arma::uword i = 0; i < n; ++i) {
+            const arma::mat& parent = alleles.slice(selfers[i % parents]);
+            recomb->offspring(parent, parent, offspring.slice(i));
+          }
+        } else {
+          arma::uvec sires = sample_weighted(w, n), dames = sample_weighted(w, n);
+          if (no_selfing)
+            for (arma::uword i = 0; i < n; ++i)
+              if (dames[i] == sires[i]) dames[i] = sample_other(w, sires[i]);
+          for (arma::uword i = 0; i < n; ++i)
+            recomb->offspring(alleles.slice(sires[i]), alleles.slice(dames[i]), offspring.slice(i));
+        }
         alleles.swap(offspring);
-        phenotypes(*arch, env_sd, alleles, X, Z);
+        phenotypes(eng, alleles, X, Z);
       }
       ++generation;
       if (generation % record_every == 0)
-        rec.add(generation, theta, X, Z, *arch, alleles, mean_fitness(selective, omega));
+        rec.add(generation, theta, X, Z, eng, alleles, mean_fitness(selective, omega));
     }
   }
 
@@ -330,6 +477,26 @@ Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List ar
     Rcpp::Named("alleles") = alleles, Rcpp::Named("x") = X, Rcpp::Named("z") = Z,
     Rcpp::Named("theta") = theta, Rcpp::Named("generation") = generation,
     Rcpp::Named("records") = rec.to_list(p));
+}
+
+// Value m and scale s of the variance-control loci of every genome: a list
+// with value (k x n) and scale (traits x n). The variance-control alleles are
+// the last 2 * environment$loci columns.
+// [[Rcpp::export]]
+Rcpp::List variance_control_cpp(arma::cube alleles, int traits, Rcpp::List environment) {
+  std::unique_ptr<Environment> env = make_environment(environment);
+  if (!env) Rcpp::stop("the model has no variance-control loci");
+  arma::uword env_cols = 2 * Rcpp::as<arma::uword>(environment["loci"]);
+  arma::uword first = alleles.n_cols - env_cols, n = alleles.n_slices;
+  arma::mat value, scale(traits, n);
+  for (arma::uword i = 0; i < n; ++i) {
+    arma::mat vc(alleles.slice_colptr(i, first), alleles.n_rows, env_cols, false, true);
+    arma::vec m = env->value(vc);
+    if (i == 0) value.set_size(m.n_elem, n);
+    value.col(i) = m;
+    scale.col(i) = env->scale(vc, traits);
+  }
+  return Rcpp::List::create(Rcpp::Named("value") = value, Rcpp::Named("scale") = scale);
 }
 
 // [[Rcpp::export]]
@@ -343,7 +510,7 @@ arma::mat genotypic_values_cpp(arma::cube alleles, int traits, Rcpp::List archit
 
 // [[Rcpp::export]]
 arma::mat genic_covariance_cpp(arma::cube alleles, Rcpp::List architecture) {
-  return genic_covariance(*make_architecture(architecture), alleles);
+  return genic_covariance(*make_architecture(architecture), alleles, alleles.n_cols);
 }
 
 // Effects of single mutations: for each of n_samples genomes (indices into

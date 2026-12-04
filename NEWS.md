@@ -1,3 +1,26 @@
+# evomod2 0.3.0
+
+Genetic control of the environmental variance, and inbred lines.
+
+* `variance_control()`: loci whose genotype sets the environmental variance
+  of an individual, `z = x + env_sd * s(m) * e`, with an exponential or a
+  linear scale, one value for all traits or one per trait, any dominance
+  between alleles, and their own mutation rate. Pass it to
+  `evomod_model(..., environment = )`. Their alleles are the last columns of
+  the genomes; the analysis functions use only the architecture's loci.
+* New life cycles: `sib_mating()` (full-sib mating) and `selfing()`;
+  `wright_fisher(selfing = FALSE)` forbids self-fertilization.
+* `found_lines()` founds many inbred lines from a population, with
+  `line_variances()` and `line_summary()` for the variance within and among
+  lines.
+* New recorded statistics: the mean environmental variance, the homozygosity
+  of the architecture's and of the variance-control loci, and the mean and
+  variance of the variance-control value; read them with
+  `environmental_variances()` and `homozygosity()`. `canalizer_values()`
+  gives the variance-control value of every individual.
+* Models that use none of these features give exactly the results of 0.2.0
+  (tested against stored runs).
+
 # evomod2 0.2.0
 
 * `pleiotropic_mutation()`: the size and the direction of a locus's effect

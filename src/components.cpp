@@ -324,6 +324,42 @@ void LinkageMap::offspring(const arma::mat& sire, const arma::mat& dame, arma::m
   gamete(dame, kid, 1);
 }
 
+// ---- VarianceControl ----------------------------------------------------------
+
+arma::vec VarianceControl::value(const arma::mat& env_alleles) const {
+  arma::vec m(k_, arma::fill::zeros);
+  arma::uword loci = env_alleles.n_cols / 2;
+  for (arma::uword l = 0; l < loci; ++l) {
+    const double* a1 = env_alleles.colptr(2 * l);
+    const double* a2 = env_alleles.colptr(2 * l + 1);
+    for (arma::uword r = 0; r < k_; ++r) {
+      if (h_ == 0.5) m[r] += a1[r] + a2[r];
+      else m[r] += 2.0 * ((1.0 - h_) * std::min(a1[r], a2[r]) + h_ * std::max(a1[r], a2[r]));
+    }
+  }
+  return m;
+}
+
+arma::vec VarianceControl::scale(const arma::mat& env_alleles, arma::uword traits) const {
+  arma::vec m = value(env_alleles);
+  arma::vec s = exponential_ ? arma::vec(arma::exp(m / 2.0)) : arma::vec(arma::clamp(1.0 + m, 0.0, arma::datum::inf));
+  if (k_ == traits) return s;
+  return arma::vec(traits, arma::fill::value(s[0]));
+}
+
+void VarianceControl::mutate(arma::mat& env_alleles) const {
+  arma::uword n_alleles = env_alleles.n_cols;
+  int n_mut = static_cast<int>(R::rbinom(static_cast<double>(n_alleles), rate_));
+  for (int i = 0; i < n_mut; ++i) {
+    arma::uword a = random_allele(n_alleles);
+    double* e = env_alleles.colptr(a);
+    for (arma::uword r = 0; r < k_; ++r) {
+      double d = sd_ * R::norm_rand();
+      e[r] = persistence_ == 1.0 ? e[r] + d : persistence_ * e[r] + d;
+    }
+  }
+}
+
 // ---- Factories ----------------------------------------------------------------
 
 std::unique_ptr<Architecture> make_architecture(const Rcpp::List& spec) {
@@ -364,6 +400,17 @@ std::unique_ptr<Mutation> make_mutation(const Rcpp::List& spec) {
       Rcpp::as<double>(spec["rate_weight"]), Rcpp::as<double>(spec["rate_contribution"]),
       Rcpp::as<double>(spec["sd"]), Rcpp::as<arma::uword>(spec["weight_loci"]), persistence));
   Rcpp::stop("unknown mutation type: " + type);
+}
+
+std::unique_ptr<Environment> make_environment(const Rcpp::List& spec) {
+  std::string type = Rcpp::as<std::string>(spec["type"]);
+  if (type == "none") return nullptr;
+  if (type == "variance_control")
+    return std::unique_ptr<Environment>(new VarianceControl(
+      Rcpp::as<arma::uword>(spec["k"]), Rcpp::as<std::string>(spec["scale"]) == "exponential",
+      Rcpp::as<double>(spec["dominance"]), Rcpp::as<double>(spec["rate"]),
+      Rcpp::as<double>(spec["sd"]), Rcpp::as<double>(spec["persistence"])));
+  Rcpp::stop("unknown environment type: " + type);
 }
 
 std::unique_ptr<Recombination> make_recombination(const Rcpp::List& spec) {

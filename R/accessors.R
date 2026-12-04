@@ -54,6 +54,81 @@ variances <- function(pop) {
              G = as.vector(g), P = as.vector(pp), h2 = as.vector(g / pp))
 }
 
+#' Environmental variance, variance control and homozygosity
+#'
+#' Statistics recorded during [evolve()] (from evomod2 0.3.0 on):
+#'
+#' * `environmental_variances()`: for each trait, the mean environmental
+#'   variance of the population (`Ve`, the mean over individuals of
+#'   `env_sd^2 * s^2`, or `env_sd^2` without [variance_control()] loci), next
+#'   to the phenotypic variance `P`. With variance-control loci, also the mean
+#'   (`m_mean`) and variance (`m_var`) of their value `m` (the same for every
+#'   trait unless `per_trait = TRUE`).
+#' * `homozygosity()`: the fraction of loci whose two alleles are identical,
+#'   for the architecture's loci (`trait_loci`) and the variance-control loci
+#'   (`variance_loci`, `NA` without them). With continuous allelic effects two
+#'   alleles are identical only when they are copies of one allele, so in
+#'   lines founded from a population with no identical alleles this tracks the
+#'   inbreeding coefficient F (new mutations aside).
+#' * `canalizer_values()`: for the current population, the value `m` of the
+#'   variance-control loci of every individual (`m`, `k x n`) and the scale of
+#'   its environmental effect on each trait (`scale`, `traits x n`).
+#'
+#' @param pop an `evomod_population`.
+#' @return A data frame, or for `canalizer_values()` a list of two matrices.
+#' @seealso [variance_control()], [found_lines()].
+#' @examples
+#' model <- evomod_model(additive(10, 1), mutation(0.01, 0.1), env_sd = 1,
+#'                       environment = variance_control(5, rate = 0.01, sd = 0.2))
+#' pop <- evolve(model, stabilizing(20, omega = 5), n = 100, seed = 1)
+#' tail(environmental_variances(pop))
+#' tail(homozygosity(pop))
+#' str(canalizer_values(pop))
+#' @name environmental_statistics
+NULL
+
+#' @rdname environmental_statistics
+#' @export
+environmental_variances <- function(pop) {
+  r <- pop$records
+  if (is.null(r$mean_ve))
+    stop("this population has no environmental variances recorded", call. = FALSE)
+  p <- pop$model$traits
+  gens <- length(r$generation)
+  out <- data.frame(generation = rep(r$generation, each = p),
+                    trait = rep(trait_names(pop), gens),
+                    Ve = as.vector(r$mean_ve),
+                    P = as.vector(apply(r$P, 3, diag)))
+  if (!is.null(r$mean_m)) {
+    k <- nrow(r$mean_m)
+    idx <- if (k == p) seq_len(p) else rep(1L, p)
+    out$m_mean <- as.vector(r$mean_m[idx, , drop = FALSE])
+    out$m_var <- as.vector(r$var_m[idx, , drop = FALSE])
+  }
+  out
+}
+
+#' @rdname environmental_statistics
+#' @export
+homozygosity <- function(pop) {
+  r <- pop$records
+  if (is.null(r$homozygosity))
+    stop("this population has no homozygosity recorded", call. = FALSE)
+  data.frame(generation = r$generation, trait_loci = r$homozygosity[1, ],
+             variance_loci = r$homozygosity[2, ])
+}
+
+#' @rdname environmental_statistics
+#' @export
+canalizer_values <- function(pop) {
+  env <- pop$model$environment
+  if (is.null(env)) stop("the model has no variance_control() loci", call. = FALSE)
+  out <- variance_control_cpp(genomes(pop), pop$model$traits, env)
+  names(out) <- c("m", "scale")
+  rownames(out$scale) <- trait_names(pop)
+  out
+}
+
 matrices <- function(pop, which) {
   a <- if (which == "G_ld") pop$records$G - pop$records$G_genic else pop$records[[which]]
   out <- lapply(seq_len(dim(a)[3]), function(i) {
@@ -85,7 +160,8 @@ p_matrices <- function(pop) matrices(pop, "P")
 #' * `genomes()`: genomes of the current population, an array
 #'   `rows x alleles x individuals` (alleles `2l - 1` and `2l` are locus `l`).
 #'   Rows are the allelic effect vector (one per trait), or, for [binary_b()],
-#'   `y` followed by the column of `B`.
+#'   `y` followed by the column of `B`. With [variance_control()] loci, their
+#'   alleles are the last `2 * loci` columns.
 #' * `genotypic_values()`: genotypic values of genomes under an architecture
 #'   (traits x individuals).
 #' * `local_effects()`: effect of each locus of one genome in the background of
@@ -117,6 +193,7 @@ as_architecture <- function(x) {
 genotypic_values <- function(x, alleles = genomes(x)) {
   arch <- as_architecture(x)
   if (length(dim(alleles)) == 2) alleles <- array(alleles, c(dim(alleles), 1))
+  alleles <- architecture_columns(alleles, arch)
   check_genome_rows(alleles, arch)
   genotypic_values_cpp(alleles, arch$traits, arch)
 }
@@ -126,9 +203,21 @@ genotypic_values <- function(x, alleles = genomes(x)) {
 local_effects <- function(x, alleles = genome_of(x, individual), individual = 1) {
   arch <- as_architecture(x)
   alleles <- as.matrix(alleles)
+  if (ncol(alleles) > 2 * arch$loci) alleles <- alleles[, seq_len(2 * arch$loci), drop = FALSE]
   check_genome_rows(alleles, arch)
   local_effects_cpp(alleles, arch)
 }
+
+# The architecture's columns of genomes (rows x alleles x individuals): drops
+# the variance-control alleles, which come after the architecture's 2 * loci
+# columns.
+architecture_columns <- function(alleles, arch) {
+  cols <- 2L * arch$loci
+  if (dim(alleles)[2] > cols) alleles <- alleles[, seq_len(cols), , drop = FALSE]
+  alleles
+}
+
+trait_genomes <- function(pop) architecture_columns(genomes(pop), pop$model$architecture)
 
 genome_of <- function(pop, i) {
   g <- genomes(pop)
@@ -187,7 +276,7 @@ g_decomposition <- function(pop, method = c("genic", "shuffle"), shuffles = 10) 
   arch <- pop$model$architecture
   G <- stats::cov(t(pop$x))
   if (method == "genic") {
-    genic <- genic_covariance_cpp(genomes(pop), arch)
+    genic <- genic_covariance_cpp(trait_genomes(pop), arch)
     if (!length(genic))
       stop("the genic part of G is only defined for architectures where genotypic values ",
            "are sums of allele effects (additive, binary_b); use method = \"shuffle\"",
@@ -195,7 +284,7 @@ g_decomposition <- function(pop, method = c("genic", "shuffle"), shuffles = 10) 
   } else {
     check_count(shuffles, "shuffles")
     genic <- Reduce(`+`, lapply(seq_len(shuffles), function(i)
-      stats::cov(t(genotypic_values(arch, shuffle_genomes(genomes(pop))))))) / shuffles
+      stats::cov(t(genotypic_values(arch, shuffle_genomes(trait_genomes(pop))))))) / shuffles
   }
   genic <- as.matrix(genic)
   nm <- trait_names(pop)
@@ -255,7 +344,7 @@ shuffle_genomes <- function(alleles) {
 #' @export
 additive_covariance <- function(pop) {
   arch <- pop$model$architecture
-  g <- genomes(pop)
+  g <- trait_genomes(pop)
   n <- dim(g)[3]
   L <- dim(g)[2] / 2
   # state of every locus in every individual: n x (loci * rows)
@@ -308,7 +397,7 @@ additive_covariance <- function(pop) {
 mutational_covariance <- function(pop, n = 10000, effects = FALSE) {
   check_count(n, "n")
   model <- pop$model
-  g <- genomes(pop)
+  g <- trait_genomes(pop)
   individuals <- sample.int(dim(g)[3], n, replace = TRUE) - 1L
   dx <- single_mutation_effects_cpp(g, model$traits, model$architecture, model$mutation,
                                     individuals)

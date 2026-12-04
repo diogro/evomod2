@@ -12,8 +12,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // evolve_cpp
-Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List architecture, Rcpp::List mutation, Rcpp::List recombination, double env_sd, Rcpp::List regimes, Rcpp::List life_cycle, int generation, int record_every, bool record_start);
-RcppExport SEXP _evomod2_evolve_cpp(SEXP allelesSEXP, SEXP traitsSEXP, SEXP zSEXP, SEXP architectureSEXP, SEXP mutationSEXP, SEXP recombinationSEXP, SEXP env_sdSEXP, SEXP regimesSEXP, SEXP life_cycleSEXP, SEXP generationSEXP, SEXP record_everySEXP, SEXP record_startSEXP) {
+Rcpp::List evolve_cpp(arma::cube alleles, int traits, arma::mat z, Rcpp::List architecture, Rcpp::List mutation, Rcpp::List recombination, double env_sd, Rcpp::List environment, Rcpp::List regimes, Rcpp::List life_cycle, int generation, int record_every, bool record_start);
+RcppExport SEXP _evomod2_evolve_cpp(SEXP allelesSEXP, SEXP traitsSEXP, SEXP zSEXP, SEXP architectureSEXP, SEXP mutationSEXP, SEXP recombinationSEXP, SEXP env_sdSEXP, SEXP environmentSEXP, SEXP regimesSEXP, SEXP life_cycleSEXP, SEXP generationSEXP, SEXP record_everySEXP, SEXP record_startSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -24,12 +24,26 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::List >::type mutation(mutationSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type recombination(recombinationSEXP);
     Rcpp::traits::input_parameter< double >::type env_sd(env_sdSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type environment(environmentSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type regimes(regimesSEXP);
     Rcpp::traits::input_parameter< Rcpp::List >::type life_cycle(life_cycleSEXP);
     Rcpp::traits::input_parameter< int >::type generation(generationSEXP);
     Rcpp::traits::input_parameter< int >::type record_every(record_everySEXP);
     Rcpp::traits::input_parameter< bool >::type record_start(record_startSEXP);
-    rcpp_result_gen = Rcpp::wrap(evolve_cpp(alleles, traits, z, architecture, mutation, recombination, env_sd, regimes, life_cycle, generation, record_every, record_start));
+    rcpp_result_gen = Rcpp::wrap(evolve_cpp(alleles, traits, z, architecture, mutation, recombination, env_sd, environment, regimes, life_cycle, generation, record_every, record_start));
+    return rcpp_result_gen;
+END_RCPP
+}
+// variance_control_cpp
+Rcpp::List variance_control_cpp(arma::cube alleles, int traits, Rcpp::List environment);
+RcppExport SEXP _evomod2_variance_control_cpp(SEXP allelesSEXP, SEXP traitsSEXP, SEXP environmentSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::cube >::type alleles(allelesSEXP);
+    Rcpp::traits::input_parameter< int >::type traits(traitsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type environment(environmentSEXP);
+    rcpp_result_gen = Rcpp::wrap(variance_control_cpp(alleles, traits, environment));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -138,7 +152,8 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_evomod2_evolve_cpp", (DL_FUNC) &_evomod2_evolve_cpp, 12},
+    {"_evomod2_evolve_cpp", (DL_FUNC) &_evomod2_evolve_cpp, 13},
+    {"_evomod2_variance_control_cpp", (DL_FUNC) &_evomod2_variance_control_cpp, 3},
     {"_evomod2_genotypic_values_cpp", (DL_FUNC) &_evomod2_genotypic_values_cpp, 3},
     {"_evomod2_genic_covariance_cpp", (DL_FUNC) &_evomod2_genic_covariance_cpp, 2},
     {"_evomod2_single_mutation_effects_cpp", (DL_FUNC) &_evomod2_single_mutation_effects_cpp, 5},

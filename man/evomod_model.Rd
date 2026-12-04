@@ -10,7 +10,8 @@ evomod_model(
   env_sd = 0,
   init_sd = 0,
   recombination = free_recombination(),
-  life_cycle = wright_fisher()
+  life_cycle = wright_fisher(),
+  environment = NULL
 )
 }
 \arguments{
@@ -31,6 +32,10 @@ recombination by default.}
 \item{life_cycle}{\code{\link[=wright_fisher]{wright_fisher()}} (discrete generations, the default),
 \code{\link[=moran]{moran()}} (overlapping generations) or \code{\link[=viability_selection]{viability_selection()}} (separate
 sexes and viability selection, Jones et al.).}
+
+\item{environment}{\code{NULL} (the default: the environmental variance is the
+same for every individual), or \code{\link[=variance_control]{variance_control()}} loci, which make the
+environmental variance depend on the genotype.}
 }
 \value{
 An \code{evomod_model} object.
