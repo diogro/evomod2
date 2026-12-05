@@ -88,7 +88,9 @@ architecture helpers.
 
 Models without an `Environment` must draw random numbers in exactly the same
 order as 0.2.0: `tests/testthat/test-reference.R` compares seeded runs with
-`reference-0.2.0.rds` using `expect_identical()`. Keep that test passing; if
+`reference-0.2.0.rds`, exactly on macOS arm64 (where the file was made) and
+to a relative tolerance of 1e-10 elsewhere, because other platforms round
+the last bits differently. Keep that test passing; if
 a change is meant to alter old results, say so in NEWS and regenerate the
 file as `reference-runs.R` explains.
 

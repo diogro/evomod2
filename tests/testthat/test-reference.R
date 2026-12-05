@@ -1,17 +1,27 @@
-# Models that use none of the features added in 0.3.0 must give exactly the
-# numbers of 0.2.0: same random draws, same arithmetic. See reference-runs.R.
+# Models that use none of the features added in 0.3.0 must give the numbers
+# of 0.2.0: same random draws, same arithmetic. See reference-runs.R.
+#
+# The stored runs were made on macOS arm64, and the comparison is exact there.
+# Other platforms round the last one or two bits differently (BLAS, fused
+# multiply-add, the maths library), so they are compared with a tolerance. A
+# change in the random draws or in the model moves the values by far more.
+exact_platform <- Sys.info()[["sysname"]] == "Darwin" && R.version$arch == "aarch64"
+expect_reference <- function(new, old, label) {
+  if (exact_platform) expect_identical(new, old, label = label)
+  else expect_equal(new, old, tolerance = 1e-10, label = label)
+}
 
-test_that("models without the 0.3.0 features reproduce 0.2.0 exactly", {
+test_that("models without the 0.3.0 features reproduce 0.2.0", {
   source(test_path("reference-runs.R"), local = TRUE)
   old <- readRDS(test_path("reference-0.2.0.rds"))
   new <- reference_runs()
   expect_identical(names(new), names(old))
   for (run in names(old)) {
     for (f in c("alleles", "x", "z", "theta"))
-      expect_identical(new[[run]][[f]], old[[run]][[f]], label = paste(run, f))
+      expect_reference(new[[run]][[f]], old[[run]][[f]], paste(run, f))
     for (f in names(old[[run]]$records))
-      expect_identical(new[[run]]$records[[f]], old[[run]]$records[[f]],
-                       label = paste(run, "records", f))
+      expect_reference(new[[run]]$records[[f]], old[[run]]$records[[f]],
+                       paste(run, "records", f))
   }
 })
 
