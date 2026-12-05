@@ -14,7 +14,7 @@ variance-control loci and \\s\\ is applied trait by trait:
 ``` r
 variance_control(
   loci,
-  scale = c("exponential", "linear"),
+  scale = c("exponential", "linear", "quadratic"),
   per_trait = FALSE,
   dominance = 0.5,
   rate,
@@ -32,7 +32,7 @@ variance_control(
 
 - scale:
 
-  `"exponential"` or `"linear"`, see above.
+  `"exponential"`, `"linear"` or `"quadratic"`, see above.
 
 - per_trait:
 
@@ -73,7 +73,15 @@ An `evomod_environment` object, for
   variance is \\\sigma_e^2 e^m\\. Convex in \\m\\, so inbreeding raises
   the mean environmental variance even without dominance.
 
-- `scale = "linear"`: \\s = \max(0, 1 + m)\\.
+- `scale = "linear"`: \\s = \sqrt{\max(0, 1 + m)}\\, so the
+  environmental variance is \\\sigma_e^2 \max(0, 1 + m)\\. Linear in
+  \\m\\ (while \\m \> -1\\), so only dominance makes inbreeding change
+  the mean environmental variance. Use it to isolate the effect of
+  dominance.
+
+- `scale = "quadratic"`: \\s = \max(0, 1 + m)\\, so the environmental
+  variance is \\\sigma_e^2 \max(0, 1 + m)^2\\. Convex in \\m\\. Before
+  version 0.3.1 this scale was called `"linear"`.
 
 Each locus has two alleles with values \\a_1, a_2\\; it contributes
 \\2\[(1 - h) \min(a_1, a_2) + h \max(a_1, a_2)\]\\ to \\m\\, with \\h\\

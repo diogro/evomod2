@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,7 @@
 <h3 id="genome-layout-and-the-engine">Genome layout and the <code>Engine</code>
 <a class="anchor" aria-label="anchor" href="#genome-layout-and-the-engine"></a></h3>
 <p>A genome is a <code>state_rows x 2 * (loci + env_loci)</code> matrix: the architecture’s alleles first, then the variance-control alleles. The generation loop never hands a component the whole genome. The <code>Engine</code> struct in <code>src/simulate.cpp</code> makes non-copying Armadillo aliases (<code>arma::mat(ptr, rows, cols, false, true)</code>) of the first <code>2 * loci</code> columns for the <code>Architecture</code> and <code>Mutation</code>, and of the last <code>2 * env_loci</code> columns for the <code>Environment</code>, so existing components need no change. <code>Recombination</code> sees all loci. In R, <code>trait_genomes()</code> and <code>architecture_columns()</code> drop the variance-control columns before calling architecture helpers.</p>
-<p>Models without an <code>Environment</code> must draw random numbers in exactly the same order as 0.2.0: <code>tests/testthat/test-reference.R</code> compares seeded runs with <code>reference-0.2.0.rds</code> using <code>expect_identical()</code>. Keep that test passing; if a change is meant to alter old results, say so in NEWS and regenerate the file as <code>reference-runs.R</code> explains.</p>
+<p>Models without an <code>Environment</code> must draw random numbers in exactly the same order as 0.2.0: <code>tests/testthat/test-reference.R</code> compares seeded runs with <code>reference-0.2.0.rds</code>, exactly on macOS arm64 (where the file was made) and to a relative tolerance of 1e-10 elsewhere, because other platforms round the last bits differently. Keep that test passing; if a change is meant to alter old results, say so in NEWS and regenerate the file as <code>reference-runs.R</code> explains.</p>
 </div>
 </div>
 <div class="section level2">

@@ -27,7 +27,7 @@ applied trait by trait:"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,7 +85,7 @@ applied trait by trait:</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">variance_control</span><span class="op">(</span></span>
 <span>  <span class="va">loci</span>,</span>
-<span>  scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exponential"</span>, <span class="st">"linear"</span><span class="op">)</span>,</span>
+<span>  scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"exponential"</span>, <span class="st">"linear"</span>, <span class="st">"quadratic"</span><span class="op">)</span>,</span>
 <span>  per_trait <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  dominance <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>  <span class="va">rate</span>,</span>
@@ -104,7 +104,7 @@ applied trait by trait:</p>
 
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
-<dd><p><code>"exponential"</code> or <code>"linear"</code>, see above.</p></dd>
+<dd><p><code>"exponential"</code>, <code>"linear"</code> or <code>"quadratic"</code>, see above.</p></dd>
 
 
 <dt id="arg-per-trait">per_trait<a class="anchor" aria-label="anchor" href="#arg-per-trait"></a></dt>
@@ -144,7 +144,15 @@ larger value (0.5: additive).</p></dd>
 environmental variance is \(\sigma_e^2 e^m\). Convex in
 \(m\), so inbreeding raises the mean environmental variance even
 without dominance.</p></li>
-<li><p><code>scale = "linear"</code>: \(s = \max(0, 1 + m)\).</p></li>
+<li><p><code>scale = "linear"</code>: \(s = \sqrt{\max(0, 1 + m)}\),
+so the environmental variance is
+\(\sigma_e^2 \max(0, 1 + m)\). Linear in
+\(m\) (while \(m &gt; -1\)), so only dominance makes inbreeding change the mean
+environmental variance. Use it to isolate the effect of dominance.</p></li>
+<li><p><code>scale = "quadratic"</code>: \(s = \max(0, 1 + m)\), so the
+environmental variance is
+\(\sigma_e^2 \max(0, 1 + m)^2\). Convex in
+\(m\). Before version 0.3.1 this scale was called <code>"linear"</code>.</p></li>
 </ul><p>Each locus has two alleles with values \(a_1, a_2\); it contributes
 \(2[(1 - h) \min(a_1, a_2) + h \max(a_1, a_2)]\)
 to \(m\), with \(h\) = <code>dominance</code> (componentwise when <code>per_trait</code>).

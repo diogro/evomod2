@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">evomod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,6 +55,12 @@
       <small>Source: <a href="https://github.com/diogro/evomod2/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.1" id="evomod2-031">evomod2 0.3.1<a class="anchor" aria-label="anchor" href="#evomod2-031"></a></h2>
+<ul><li>
+<strong>Breaking:</strong> <code>variance_control(scale = "linear")</code> now means an environmental variance that is linear in <code>m</code>: <code>s = sqrt(max(0, 1 + m))</code>, so the variance is <code>env_sd^2 * max(0, 1 + m)</code>. This scale has no curvature, so only dominance makes inbreeding change the mean environmental variance.</li>
+<li>The scale that 0.3.0 called <code>"linear"</code> (<code>s = max(0, 1 + m)</code>, variance <code>env_sd^2 * max(0, 1 + m)^2</code>) is now <code>scale = "quadratic"</code>. Code that used <code>scale = "linear"</code> in 0.3.0 must switch to <code>"quadratic"</code> to get the same results. The default, <code>"exponential"</code>, is unchanged.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="evomod2-030">evomod2 0.3.0<a class="anchor" aria-label="anchor" href="#evomod2-030"></a></h2>
 <p>Genetic control of the environmental variance, and inbred lines.</p>
