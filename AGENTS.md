@@ -55,7 +55,7 @@ With variance-control loci, also `environmental_variances()`,
 | Mutation | `mutation()` / `hoc_mutation()` for additive and multilinear; `pleiotropic_mutation()` (size and direction of effect vectors mutate at separate rates) for the same architectures; `binary_b_mutation()` for `binary_b()`; `contribution_mutation()` for `contribution_matrix()` (the model checks the match) |
 | Recombination | `free_recombination()`, `genetic_map(chromosomes, length)`, `linkage(rates)` |
 | Life cycle | `wright_fisher()` (discrete generations; `selfing = FALSE` forbids selfing), `moran()` (overlapping), `viability_selection()` (sexes, viability selection; Jones et al.), `sib_mating()`, `selfing()` (inbreeding) |
-| Environment | `NULL` (default), or `variance_control()`: loci that set the environmental variance (exponential or linear scale, dominance, per trait or shared) |
+| Environment | `NULL` (default), or `variance_control()`: loci that set the environmental variance (exponential, linear or quadratic scale, dominance, per trait or shared) |
 | Regimes | `drift()`, `stabilizing()`, `directional()`, `fluctuating()` |
 
 ### Conventions that are easy to get wrong

@@ -342,7 +342,13 @@ arma::vec VarianceControl::value(const arma::mat& env_alleles) const {
 
 arma::vec VarianceControl::scale(const arma::mat& env_alleles, arma::uword traits) const {
   arma::vec m = value(env_alleles);
-  arma::vec s = exponential_ ? arma::vec(arma::exp(m / 2.0)) : arma::vec(arma::clamp(1.0 + m, 0.0, arma::datum::inf));
+  arma::vec s;
+  if (scale_ == Scale::exponential) {
+    s = arma::exp(m / 2.0);
+  } else {
+    s = arma::clamp(1.0 + m, 0.0, arma::datum::inf);       // quadratic: the variance is s^2
+    if (scale_ == Scale::linear) s = arma::sqrt(s);        // linear: the variance is 1 + m
+  }
   if (k_ == traits) return s;
   return arma::vec(traits, arma::fill::value(s[0]));
 }
@@ -405,11 +411,18 @@ std::unique_ptr<Mutation> make_mutation(const Rcpp::List& spec) {
 std::unique_ptr<Environment> make_environment(const Rcpp::List& spec) {
   std::string type = Rcpp::as<std::string>(spec["type"]);
   if (type == "none") return nullptr;
-  if (type == "variance_control")
+  if (type == "variance_control") {
+    std::string scale_name = Rcpp::as<std::string>(spec["scale"]);
+    VarianceControl::Scale scale;
+    if (scale_name == "exponential") scale = VarianceControl::Scale::exponential;
+    else if (scale_name == "linear") scale = VarianceControl::Scale::linear;
+    else if (scale_name == "quadratic") scale = VarianceControl::Scale::quadratic;
+    else Rcpp::stop("unknown variance-control scale: " + scale_name);
     return std::unique_ptr<Environment>(new VarianceControl(
-      Rcpp::as<arma::uword>(spec["k"]), Rcpp::as<std::string>(spec["scale"]) == "exponential",
+      Rcpp::as<arma::uword>(spec["k"]), scale,
       Rcpp::as<double>(spec["dominance"]), Rcpp::as<double>(spec["rate"]),
       Rcpp::as<double>(spec["sd"]), Rcpp::as<double>(spec["persistence"])));
+  }
   Rcpp::stop("unknown environment type: " + type);
 }
 

@@ -1,3 +1,14 @@
+# evomod2 0.3.1
+
+* **Breaking:** `variance_control(scale = "linear")` now means an
+  environmental variance that is linear in `m`: `s = sqrt(max(0, 1 + m))`, so
+  the variance is `env_sd^2 * max(0, 1 + m)`. This scale has no curvature, so
+  only dominance makes inbreeding change the mean environmental variance.
+* The scale that 0.3.0 called `"linear"` (`s = max(0, 1 + m)`, variance
+  `env_sd^2 * max(0, 1 + m)^2`) is now `scale = "quadratic"`. Code that used
+  `scale = "linear"` in 0.3.0 must switch to `"quadratic"` to get the same
+  results. The default, `"exponential"`, is unchanged.
+
 # evomod2 0.3.0
 
 Genetic control of the environmental variance, and inbred lines.

@@ -273,22 +273,25 @@ public:
 // Variance control. With allele values a1 and a2 (componentwise), a locus
 // contributes 2 ((1 - h) min(a1, a2) + h max(a1, a2)), which is a1 + a2 when
 // h = 0.5 (h < 0.5: alleles that raise m are partially recessive); m is the
-// sum over loci. The scale is s = exp(m / 2) (exponential: the environmental
-// variance is env_sd^2 exp(m)) or max(0, 1 + m) (linear); with k = 1 the same
-// s applies to every trait. Each allele mutates with probability `rate`,
+// sum over loci. The environmental variance is env_sd^2 s^2, with
+//   exponential: s = exp(m / 2),          s^2 = exp(m)
+//   linear:      s = sqrt(max(0, 1 + m)), s^2 = max(0, 1 + m)
+//   quadratic:   s = max(0, 1 + m),       s^2 = max(0, 1 + m)^2
+// With k = 1 the same s applies to every trait. Each allele mutates with probability `rate`,
 // a <- persistence * a + Normal(0, sd^2 I_k).
 class VarianceControl : public Environment {
 public:
-  VarianceControl(arma::uword k, bool exponential, double dominance, double rate, double sd,
+  enum class Scale { exponential, linear, quadratic };
+  VarianceControl(arma::uword k, Scale scale, double dominance, double rate, double sd,
                   double persistence)
-    : k_(k), exponential_(exponential), h_(dominance), rate_(rate), sd_(sd),
+    : k_(k), scale_(scale), h_(dominance), rate_(rate), sd_(sd),
       persistence_(persistence) {}
   arma::vec value(const arma::mat& env_alleles) const override;
   arma::vec scale(const arma::mat& env_alleles, arma::uword traits) const override;
   void mutate(arma::mat& env_alleles) const override;
 private:
   arma::uword k_;
-  bool exponential_;
+  Scale scale_;
   double h_, rate_, sd_, persistence_;
 };
 

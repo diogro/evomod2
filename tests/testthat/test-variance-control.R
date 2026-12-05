@@ -30,7 +30,7 @@ test_that("variance_control() validates its arguments", {
 })
 
 test_that("the scale of the environmental effect matches an R computation", {
-  for (scale in c("exponential", "linear")) for (per_trait in c(FALSE, TRUE))
+  for (scale in c("exponential", "linear", "quadratic")) for (per_trait in c(FALSE, TRUE))
     for (h in c(0, 0.25, 0.5, 1)) {
       vc <- variance_control(3, scale = scale, per_trait = per_trait, dominance = h,
                              rate = 0.2, sd = 0.3, init_sd = 0.4)
@@ -42,7 +42,8 @@ test_that("the scale of the environmental effect matches an R computation", {
       cv <- canalizer_values(pop)
       label <- paste(scale, per_trait, h)
       expect_equal(cv$m, m, label = label)
-      s <- if (scale == "exponential") exp(m / 2) else pmax(1 + m, 0)
+      s <- switch(scale, exponential = exp(m / 2), linear = sqrt(pmax(1 + m, 0)),
+                  quadratic = pmax(1 + m, 0))
       if (!per_trait) s <- rbind(s, s, deparse.level = 0)
       expect_equal(unname(cv$scale), s, label = label)
       # rows of the variance-control alleles past k stay zero

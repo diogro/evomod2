@@ -251,7 +251,15 @@ viability_selection <- function(mates = 2, offspring_per_mate = 2) {
 #'   environmental variance is \eqn{\sigma_e^2 e^m}{env_sd^2 exp(m)}. Convex in
 #'   \eqn{m}{m}, so inbreeding raises the mean environmental variance even
 #'   without dominance.
-#' * `scale = "linear"`: \eqn{s = \max(0, 1 + m)}{s = max(0, 1 + m)}.
+#' * `scale = "linear"`: \eqn{s = \sqrt{\max(0, 1 + m)}}{s = sqrt(max(0, 1 + m))},
+#'   so the environmental variance is
+#'   \eqn{\sigma_e^2 \max(0, 1 + m)}{env_sd^2 max(0, 1 + m)}. Linear in
+#'   \eqn{m}{m} (while \eqn{m > -1}{m > -1}), so only dominance makes inbreeding change the mean
+#'   environmental variance. Use it to isolate the effect of dominance.
+#' * `scale = "quadratic"`: \eqn{s = \max(0, 1 + m)}{s = max(0, 1 + m)}, so the
+#'   environmental variance is
+#'   \eqn{\sigma_e^2 \max(0, 1 + m)^2}{env_sd^2 max(0, 1 + m)^2}. Convex in
+#'   \eqn{m}{m}. Before version 0.3.1 this scale was called `"linear"`.
 #'
 #' Each locus has two alleles with values \eqn{a_1, a_2}{a1, a2}; it contributes
 #' \eqn{2[(1 - h) \min(a_1, a_2) + h \max(a_1, a_2)]}{2 ((1 - h) min(a1, a2) + h max(a1, a2))}
@@ -274,7 +282,7 @@ viability_selection <- function(mates = 2, offspring_per_mate = 2) {
 #' architecture's loci.
 #'
 #' @param loci number of variance-control loci.
-#' @param scale `"exponential"` or `"linear"`, see above.
+#' @param scale `"exponential"`, `"linear"` or `"quadratic"`, see above.
 #' @param per_trait if `TRUE`, one value of \eqn{m}{m} per trait; if `FALSE`
 #'   (the default), one value that scales every trait.
 #' @param dominance dominance coefficient \eqn{h}{h} of the allele with the
@@ -299,7 +307,8 @@ viability_selection <- function(mates = 2, offspring_per_mate = 2) {
 #' pop <- evolve(model, stabilizing(50, omega = 5), n = 100, seed = 1)
 #' environmental_variances(pop)
 #' @export
-variance_control <- function(loci, scale = c("exponential", "linear"), per_trait = FALSE,
+variance_control <- function(loci, scale = c("exponential", "linear", "quadratic"),
+                             per_trait = FALSE,
                              dominance = 0.5, rate, sd, persistence = 1, init_sd = 0) {
   scale <- match.arg(scale)
   check_count(loci, "loci")

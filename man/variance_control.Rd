@@ -6,7 +6,7 @@
 \usage{
 variance_control(
   loci,
-  scale = c("exponential", "linear"),
+  scale = c("exponential", "linear", "quadratic"),
   per_trait = FALSE,
   dominance = 0.5,
   rate,
@@ -18,7 +18,7 @@ variance_control(
 \arguments{
 \item{loci}{number of variance-control loci.}
 
-\item{scale}{\code{"exponential"} or \code{"linear"}, see above.}
+\item{scale}{\code{"exponential"}, \code{"linear"} or \code{"quadratic"}, see above.}
 
 \item{per_trait}{if \code{TRUE}, one value of \eqn{m}{m} per trait; if \code{FALSE}
 (the default), one value that scales every trait.}
@@ -53,7 +53,15 @@ applied trait by trait:
 environmental variance is \eqn{\sigma_e^2 e^m}{env_sd^2 exp(m)}. Convex in
 \eqn{m}{m}, so inbreeding raises the mean environmental variance even
 without dominance.
-\item \code{scale = "linear"}: \eqn{s = \max(0, 1 + m)}{s = max(0, 1 + m)}.
+\item \code{scale = "linear"}: \eqn{s = \sqrt{\max(0, 1 + m)}}{s = sqrt(max(0, 1 + m))},
+so the environmental variance is
+\eqn{\sigma_e^2 \max(0, 1 + m)}{env_sd^2 max(0, 1 + m)}. Linear in
+\eqn{m}{m} (while \eqn{m > -1}{m > -1}), so only dominance makes inbreeding change the mean
+environmental variance. Use it to isolate the effect of dominance.
+\item \code{scale = "quadratic"}: \eqn{s = \max(0, 1 + m)}{s = max(0, 1 + m)}, so the
+environmental variance is
+\eqn{\sigma_e^2 \max(0, 1 + m)^2}{env_sd^2 max(0, 1 + m)^2}. Convex in
+\eqn{m}{m}. Before version 0.3.1 this scale was called \code{"linear"}.
 }
 
 Each locus has two alleles with values \eqn{a_1, a_2}{a1, a2}; it contributes
