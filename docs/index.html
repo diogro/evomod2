@@ -80,7 +80,7 @@
 
 <p>Individual-based simulations of the evolution of genetic architecture in multivariate quantitative traits. Genotype-phenotype maps can be additive, multilinear epistatic (one tensor shared by all pairs of loci, or one per pair), a binary ontogenetic matrix (Melo &amp; Marroig 2015) or a contribution matrix (do O &amp; Whitlock 2023); mutation can be a random walk or house of cards; loci can be unlinked or on a genetic map; populations can have discrete generations, overlapping generations, separate sexes with viability selection, full-sib mating or selfing; the environmental variance can be under genetic control; and the optimum can be stable, move steadily or fluctuate. The analysis tools split G into its pleiotropic and linkage disequilibrium parts and its additive and epistatic parts, and measure the mutational covariance matrix M. The simulation engine is written in C++ (Rcpp + RcppArmadillo); everything is driven from R.</p>
 <p>Documentation and articles: <a href="https://diogro.github.io/evomod2/" class="uri">https://diogro.github.io/evomod2/</a>.</p>
-<p>evomod2 extends the model of Melo &amp; Marroig (2015, <em>PNAS</em> <a href="https://doi.org/10.1073/pnas.1322632112" class="external-link">10.1073/pnas.1322632112</a>). The Julia package <a href="https://github.com/diogro/evomod_julia" class="external-link">EvoMod.jl</a> is the reference implementation used for prototyping new models and for cross-checking this package.</p>
+<p>evomod2 extends the model of Melo &amp; Marroig (2015, <em>PNAS</em> <a href="https://doi.org/10.1073/pnas.1322632112" class="external-link">10.1073/pnas.1322632112</a>). The Julia package <a href="https://github.com/diogro/EvoMod.jl" class="external-link">EvoMod.jl</a> has an implementation of the same engine in Julia (<code>EvoMod.Sim</code>, same function names), used for prototyping new models and for cross-checking this package.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -283,16 +283,15 @@
 <div class="section level2">
 <h2 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
 </h2>
-<p>The scripts in <code>validation/</code> run matching simulations in evomod2 and in an independent implementation, and compare replicate means of G matrices and trait means:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># additive and multilinear models against EvoMod.jl</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="ex">Rscript</span> validation/cross_check.R path/to/evomod_julia 20</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co"># binary B model against the original C code (lem-usp/evomod, c-gsl; needs GSL)</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="ex">Rscript</span> validation/cross_check_c.R path/to/evomod/c-gsl 100 8</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co"># binary B with Moran, contribution matrix with a fluctuating optimum, pairwise</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co"># epistasis with viability selection, house of cards on a genetic map, against</span></span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co"># EvoMod.Sim (the Julia port of evomod2)</span></span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="ex">Rscript</span> validation/cross_check_sim.R path/to/evomod_julia 100 8</span></code></pre></div>
-<p>The Julia package EvoMod.jl includes a port of evomod2 (<code>EvoMod.Sim</code>, same function names), so models can be prototyped in Julia and results checked against an independent implementation.</p>
+<p>The scripts in <code>validation/</code> run matching simulations in evomod2 and in another implementation, and compare replicate means of G matrices and trait means:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># against EvoMod.Sim, the Julia implementation of evomod2: additive and</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co"># multilinear models, binary B with Moran, contribution matrix with a</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co"># fluctuating optimum, pairwise epistasis with viability selection, house of</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co"># cards on a genetic map</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="ex">Rscript</span> validation/cross_check.R path/to/EvoMod.jl 100 8</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co"># binary B model against the original C code (lem-usp/evomod, c-gsl; needs GSL)</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="ex">Rscript</span> validation/cross_check_c.R path/to/evomod/c-gsl 100 8</span></code></pre></div>
+<p><code>EvoMod.Sim</code> has the same components and function names as evomod2, written again in Julia with another random number generator, so models can be prototyped in Julia and each implementation checks the other. The C code is an independent implementation of the binary B model.</p>
 <p>The C code moves the optimum after each generation and skips the first directional step, so under directional selection its trait means lag evomod2’s by about two generations of optimum movement.</p>
 </div>
 <div class="section level2">

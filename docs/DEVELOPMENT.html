@@ -65,7 +65,7 @@
 <li>
 <code>R/</code>: constructors (<code>architecture.R</code>, <code>model.R</code>, <code>regimes.R</code>, <code>recombination.R</code>), <code>evolve.R</code>, <code>lines.R</code> (inbred lines), accessors and analysis (<code>accessors.R</code>, <code>statistics.R</code>), <code>plot.R</code>.</li>
 <li>
-<code>tests/testthat/</code>: unit tests; <code>validation/</code>: cross-checks against independent implementations (EvoMod.jl, the original C code), not run in CI.</li>
+<code>tests/testthat/</code>: unit tests; <code>validation/</code>: cross-checks against other implementations (EvoMod.jl, the original C code), not run in CI.</li>
 <li>
 <code>inst/examples/</code>: command-line experiments; <code>inst/extdata/</code>: stored summaries used by the results vignettes; <code>vignettes/</code>; <code>_pkgdown.yml</code> and <code>docs/</code> (the website).</li>
 </ul></div>
@@ -133,7 +133,7 @@
 <div class="section level2">
 <h2 id="validation-ci-and-the-website">Validation, CI and the website<a class="anchor" aria-label="anchor" href="#validation-ci-and-the-website"></a></h2>
 <ul><li>
-<code>validation/cross_check.R</code> (against EvoMod.jl, additive and multilinear) and <code>validation/cross_check_c.R</code> (against the original C code, binary B) compare replicate means of G and trait means; run them after changes to the generation loop, mutation or the architectures they cover.</li>
+<code>validation/cross_check.R</code> (against EvoMod.Sim in EvoMod.jl, all architectures) and <code>validation/cross_check_c.R</code> (against the original C code, binary B) compare replicate means of G and trait means; run them after changes to the generation loop, mutation or the architectures they cover.</li>
 <li>GitHub Actions runs <code>R CMD check</code> on macOS, Ubuntu and Windows for every push to <code>main</code> and every pull request.</li>
 <li>The website is built by pkgdown into <code>docs/</code> and served by GitHub Pages from <code>main</code>; rebuild it (<code>Rscript pkgdown/build_site.R</code>) when the README, documentation or vignettes change. The home page is the README. Add new vignettes to <code>_pkgdown.yml</code>. <code>pkgdown/build_site.R</code> and <code>pkgdown/extra.scss</code> are shared with the sibling packages’ sites; keep the copies identical.</li>
 </ul></div>

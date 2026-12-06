@@ -17,8 +17,7 @@ optimum carry-over) apply to new code too.
   `recombination.R`), `evolve.R`, `lines.R` (inbred lines), accessors
   and analysis (`accessors.R`, `statistics.R`), `plot.R`.
 - `tests/testthat/`: unit tests; `validation/`: cross-checks against
-  independent implementations (EvoMod.jl, the original C code), not run
-  in CI.
+  other implementations (EvoMod.jl, the original C code), not run in CI.
 - `inst/examples/`: command-line experiments; `inst/extdata/`: stored
   summaries used by the results vignettes; `vignettes/`; `_pkgdown.yml`
   and `docs/` (the website).
@@ -172,11 +171,11 @@ Rscript pkgdown/build_site.R                                     # website into 
 
 ## Validation, CI and the website
 
-- `validation/cross_check.R` (against EvoMod.jl, additive and
-  multilinear) and `validation/cross_check_c.R` (against the original C
-  code, binary B) compare replicate means of G and trait means; run them
-  after changes to the generation loop, mutation or the architectures
-  they cover.
+- `validation/cross_check.R` (against EvoMod.Sim in EvoMod.jl, all
+  architectures) and `validation/cross_check_c.R` (against the original
+  C code, binary B) compare replicate means of G and trait means; run
+  them after changes to the generation loop, mutation or the
+  architectures they cover.
 - GitHub Actions runs `R CMD check` on macOS, Ubuntu and Windows for
   every push to `main` and every pull request.
 - The website is built by pkgdown into `docs/` and served by GitHub
