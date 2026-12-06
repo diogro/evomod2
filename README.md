@@ -22,9 +22,9 @@ Documentation and articles: <https://diogro.github.io/evomod2/>.
 
 evomod2 extends the model of Melo & Marroig (2015, *PNAS*
 [10.1073/pnas.1322632112](https://doi.org/10.1073/pnas.1322632112)). The Julia
-package [EvoMod.jl](https://github.com/diogro/EvoMod.jl) is the reference
-implementation used for prototyping new models and for cross-checking this
-package.
+package [EvoMod.jl](https://github.com/diogro/EvoMod.jl) has an implementation
+of the same engine in Julia (`EvoMod.Sim`, same function names), used for
+prototyping new models and for cross-checking this package.
 
 ## Installation
 
@@ -274,24 +274,24 @@ agents.
 
 ## Validation
 
-The scripts in `validation/` run matching simulations in evomod2 and in an
-independent implementation, and compare replicate means of G matrices and
-trait means:
+The scripts in `validation/` run matching simulations in evomod2 and in
+another implementation, and compare replicate means of G matrices and trait
+means:
 
 ```sh
-# additive and multilinear models against EvoMod.jl
-Rscript validation/cross_check.R path/to/evomod_julia 20
+# against EvoMod.Sim, the Julia implementation of evomod2: additive and
+# multilinear models, binary B with Moran, contribution matrix with a
+# fluctuating optimum, pairwise epistasis with viability selection, house of
+# cards on a genetic map
+Rscript validation/cross_check.R path/to/EvoMod.jl 100 8
 # binary B model against the original C code (lem-usp/evomod, c-gsl; needs GSL)
 Rscript validation/cross_check_c.R path/to/evomod/c-gsl 100 8
-# binary B with Moran, contribution matrix with a fluctuating optimum, pairwise
-# epistasis with viability selection, house of cards on a genetic map, against
-# EvoMod.Sim (the Julia port of evomod2)
-Rscript validation/cross_check_sim.R path/to/evomod_julia 100 8
 ```
 
-The Julia package EvoMod.jl includes a port of evomod2 (`EvoMod.Sim`, same
-function names), so models can be prototyped in Julia and results checked
-against an independent implementation.
+`EvoMod.Sim` has the same components and function names as evomod2, written
+again in Julia with another random number generator, so models can be
+prototyped in Julia and each implementation checks the other. The C code is
+an independent implementation of the binary B model.
 
 The C code moves the optimum after each generation and skips the first
 directional step, so under directional selection its trait means lag evomod2's
