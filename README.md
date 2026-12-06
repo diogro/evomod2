@@ -22,7 +22,7 @@ Documentation and articles: <https://diogro.github.io/evomod2/>.
 
 evomod2 extends the model of Melo & Marroig (2015, *PNAS*
 [10.1073/pnas.1322632112](https://doi.org/10.1073/pnas.1322632112)). The Julia
-package [EvoMod.jl](https://github.com/diogro/evomod_julia) is the reference
+package [EvoMod.jl](https://github.com/diogro/EvoMod.jl) is the reference
 implementation used for prototyping new models and for cross-checking this
 package.
 

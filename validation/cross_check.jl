@@ -1,5 +1,5 @@
 # Replicate runs of the reference Julia implementation (EvoMod.jl,
-# https://github.com/diogro/evomod_julia) for cross_check.R.
+# https://github.com/diogro/EvoMod.jl) for cross_check.R.
 # Usage: julia --project=<path to evomod_julia> cross_check.jl <reps> <out.csv>
 using EvoMod, EvoMod.Multilinear, LinearAlgebra, Random, Statistics, DelimitedFiles
 
